@@ -1,0 +1,24 @@
+tl_footnotes:
+  footnote_legend: "Fußnote"
+  alias: ["Alias", "Technischer Name des Platzhalters im Text."]
+  content: ["Fußnotentext", "Der Inhalt der Fußnote. Änderungen gelten für alle Stellen, an denen die Fußnote verwendet wird."]
+  ptable: ["Bereich", "Seite oder News-Beitrag, zu dem die Fußnote gehört."]
+  ptables:
+    tl_page: "Seiten"
+    tl_news: "News"
+  edit: ["Fußnote bearbeiten", "Fußnote ID %s bearbeiten"]
+  delete: ["Fußnote löschen", "Fußnote ID %s löschen und aus allen Texten entfernen"]
+  show: ["Fußnotendetails", "Details der Fußnote ID %s anzeigen"]
+  cleanup: ["Verwaiste Fußnoten löschen", "Fußnoten löschen, die in keinem Text mehr verwendet werden"]
+  continuousGroup: "fortlaufend · %s Seite(n)"
+  count: "%s Fußnote(n)"
+  alsoOn: "auch auf: %s"
+  goToElements: "Elementliste von „%s“ öffnen"
+  unused: "nicht verwendet"
+  orphans: "Verwaist (nicht mehr verwendete Datensätze)"
+  empty: "Es gibt noch keine Fußnoten."
+  scopeMissing: "Bereich %s existiert nicht mehr"
+  cleanupNone: "Es gibt keine verwaisten Fußnoten."
+  cleanupConfirm: "Die folgenden %s Fußnote(n) werden in keinem Text mehr verwendet und können gelöscht werden:"
+  cleanupSubmit: "Verwaiste Fußnoten jetzt löschen"
+  cleanupDone: "%s verwaiste Fußnote(n) gelöscht."

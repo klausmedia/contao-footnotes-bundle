@@ -1,0 +1,116 @@
+{% trans_default_domain 'contao_tl_footnotes' %}
+{% import _self as overview %}
+
+{# Same structure as backend/data_container/table/show_all.html.twig: filter in the right column, toggled by the filter button #}
+{% set has_records = pages or news or orphans %}
+<div class="tl_show_all fn-overview" data-fn-overview{% if has_records %} data-controller="contao--element-count" data-contao--element-count-selector-value=".active:not(#tl_limit)"{% endif %}>
+    {% if has_records %}
+        {# Filtered in the browser, nothing is submitted #}
+        <form id="tl_content_filter" class="tl_form content-filter" aria-label="{{ 'MSC.searchAndFilter'|trans({}, 'contao_default') }}" novalidate data-fn-filter-form data-controller="contao--toggle-receiver" data-contao--toggle-receiver-active-class="active" data-contao--toggle-receiver-contao--toggle-sender-outlet=".header_filter_toggle" data-contao--element-count-target="parent" data-action="click@document->contao--toggle-receiver#documentClick keydown.esc@document->contao--toggle-receiver#close">
+            <button type="button" class="close" title="{{ 'DCA.toggleFilter.2'|trans({}, 'contao_default') }}" aria-controls="tl_content_filter" data-action="contao--toggle-receiver#close">×</button>
+            <div class="tl_formbody">
+                <div class="tl_panel">
+                    <fieldset class="tl_search tl_subpanel">
+                        <legend>{{ 'MSC.search'|trans({}, 'contao_default') }}</legend>
+                        <label for="fn_filter_term">{{ 'MSC.keyword'|trans({}, 'contao_default') }}</label>
+                        <input type="search" id="fn_filter_term" class="tl_text" autocomplete="off" data-fn-filter>
+                    </fieldset>
+                </div>
+            </div>
+            <div class="tl_submit_panel tl_subpanel">
+                <button type="reset" class="tl_submit filter_reset" disabled data-fn-filter-reset>{{ 'MSC.reset'|trans({}, 'contao_default') }}</button>
+            </div>
+        </form>
+    {% endif %}
+
+    <div class="content-inner">
+        {{ global_operations|raw }}
+
+        {% if has_records %}
+            <div class="tl_listing_container tree_view">
+                <ul class="tl_listing tl_tree">
+                    {% for node in pages %}
+                        {{ overview.node(node, 0) }}
+                    {% endfor %}
+                    {% for node in news %}
+                        {{ overview.node(node, 0) }}
+                    {% endfor %}
+                    {% if orphans %}
+                        {{ overview.node({key: 'orphans', titleKey: 'tl_footnotes.orphans', icon: '', group: 0, open: true, total: orphans|length, footnotes: orphans, unused: [], children: []}, 0) }}
+                    {% endif %}
+                </ul>
+                <p class="tl_empty" data-fn-no-match hidden>{{ 'MSC.noResultWithFilter'|trans({}, 'contao_default') }}</p>
+            </div>
+        {% else %}
+            <p class="tl_empty">{{ 'tl_footnotes.empty'|trans }}</p>
+        {% endif %}
+    </div>
+</div>
+
+{# Macros do not inherit the default translation domain #}
+{% macro node(node, level) %}
+    {% import _self as overview %}
+    {% set has_children = node.children|length or node.footnotes|length or node.unused|length %}
+    <li class="tl_folder cf fn-node" data-fn-node="{{ node.key }}"{% if node.open %} data-fn-open{% endif %}>
+        <div class="tl_left with-offset" style="--level: {{ level + (has_children ? 0 : 1) }}">
+            {% if has_children %}
+                <a href="#" class="foldable" data-fn-toggle aria-expanded="false">{{ backend_icon('chevron-right.svg', 'MSC.expandNode'|trans({}, 'contao_default')) }}</a>
+            {% endif %}
+            {{ node.icon|default|raw }}
+            <span class="fn-node__title">{{ node.titleKey is defined ? node.titleKey|trans({}, 'contao_tl_footnotes') : node.title }}</span>
+            {% if node.group %}
+                <span class="fn-badge">{{ 'tl_footnotes.continuousGroup'|trans([node.group], 'contao_tl_footnotes') }}</span>
+            {% endif %}
+            {% if node.total %}
+                <span class="fn-count">{{ 'tl_footnotes.count'|trans([node.total], 'contao_tl_footnotes') }}</span>
+            {% endif %}
+        </div>
+    </li>
+    {% if has_children %}
+        <li class="parent" data-fn-children hidden>
+            <ul class="level_{{ level }}">
+                {% for entry in node.footnotes %}
+                    {{ overview.entry(entry, level + 1, false) }}
+                {% endfor %}
+                {% for entry in node.unused %}
+                    {{ overview.entry(entry, level + 1, true) }}
+                {% endfor %}
+                {% for child in node.children %}
+                    {{ overview.node(child, level + 1) }}
+                {% endfor %}
+            </ul>
+        </li>
+    {% endif %}
+{% endmacro %}
+
+{% macro entry(entry, level, unused) %}
+    <li class="tl_file hover-div cf fn-entry" data-fn-entry data-fn-text="{{ entry.text }}" data-controller="contao--operations-menu" data-action="contextmenu->contao--operations-menu#open" data-contao--operations-menu-record-id-value="{{ entry.id }}" data-contao--operations-menu-record-table-value="tl_footnotes" data-contao--operations-menu-primary-only-value="false">
+        <div class="tl_left with-offset" style="--level: {{ level + 1 }}">
+            <span class="fn-number">[{{ entry.number ?? '–' }}]</span>
+            <div class="fn-text">
+                <div class="fn-excerpt">
+                    {{ entry.excerpt }}
+                    {% if unused %}
+                        <span class="fn-usage fn-usage--orphan">{{ 'tl_footnotes.unused'|trans({}, 'contao_tl_footnotes') }}</span>
+                    {% endif %}
+                </div>
+                {% if entry.scope is defined %}
+                    <div class="fn-meta">{{ entry.scopeTitle is not null ? entry.scopeTitle ~ ' (ID ' ~ entry.row.pid ~ ')' : 'tl_footnotes.scopeMissing'|trans([entry.scope], 'contao_tl_footnotes') }}</div>
+                {% elseif entry.alsoOn %}
+                    <div class="fn-meta">{{ 'tl_footnotes.alsoOn'|trans([entry.alsoOn|join(', ')], 'contao_tl_footnotes') }}</div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="tl_right">
+            {# href comes from Backend::addToUrl() and is already encoded #}
+            {% for link in entry.links %}
+                {% set title = 'tl_footnotes.goToElements'|trans([link.title], 'contao_tl_footnotes') %}
+                <a href="{{ link.href|raw }}" class="fn-goto" title="{{ title }}">
+                    {{- backend_icon('children.svg', title) -}}
+                    {% if entry.links|length > 1 %}<span>{{ link.title }}</span>{% endif -%}
+                </a>
+            {% endfor %}
+            {{ entry.operations|raw }}
+        </div>
+    </li>
+{% endmacro %}

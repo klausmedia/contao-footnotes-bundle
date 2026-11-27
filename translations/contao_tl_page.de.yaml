@@ -1,0 +1,3 @@
+tl_page:
+  footnote_legend: "Fußnoten"
+  fn_continuous: ["Fußnoten fortlaufend nummerieren", "Diese Seite und alle Unterseiten bilden eine Gruppe: Die Fußnoten werden in der Reihenfolge der Seitenstruktur durchgehend nummeriert und können auf allen Seiten der Gruppe wiederverwendet werden. Eine Unterseite mit eigener Einstellung bildet eine eigene Gruppe."]

@@ -1,0 +1,8 @@
+{
+    "private": true,
+    "description": "Standalone JS tests of the footnotes bundle",
+    "type": "module",
+    "devDependencies": {
+        "jsdom": "^26.0.0"
+    }
+}

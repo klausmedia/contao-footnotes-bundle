@@ -1,0 +1,3 @@
+tl_page:
+  footnote_legend: "Footnotes"
+  fn_continuous: ["Continuous footnote numbering", "This page and all of its subpages form a group: the footnotes are numbered continuously in the order of the site structure and can be reused on every page of the group. A subpage with its own setting forms a separate group."]

@@ -1,0 +1,9 @@
+{%- block footnote_reference -%}
+    <sup class="fn-reference" id="{{ id }}">
+        {%- block footnote_link -%}
+            <a href="{{ href }}" title="{{ label_jump_to }}" aria-label="{{ label_jump_to }} {{ num }}" data-fn-ref="true">
+                {%- block footnote_number -%}[{{ num }}]{%- endblock -%}
+            </a>
+        {%- endblock -%}
+    </sup>
+{%- endblock -%}

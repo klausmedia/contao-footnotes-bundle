@@ -1,0 +1,77 @@
+/* Height of the dialog content */
+.tox-dialog__body-content {
+    min-height: 350px !important;
+    height: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+/* The form fills the dialog */
+.tox-form {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+/* The editor in the dialog fills the available space */
+.tox-form__group {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+/* List of the "Reuse" tab */
+
+/* Scrollable list */
+#fn-reuse-list {
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid #ccc;
+    background: #fff;
+    border-radius: 3px;
+    padding: 5px;
+}
+
+/* List item */
+.fn-reuse-item {
+    padding: 8px 10px;
+    border-bottom: 1px solid #eee;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.fn-reuse-item:last-child {
+    border-bottom: none;
+}
+
+.fn-reuse-item:hover {
+    background-color: #f5f5f5;
+}
+
+/* Selected item */
+.fn-reuse-item.is-selected {
+    background-color: #e9ecef !important;
+    border-left: 4px solid #007bff;
+    font-weight: bold;
+}
+
+.fn-reuse-empty {
+    padding: 10px;
+    color: #999;
+}
+
+.fn-editor-wrap {
+    display: flex;
+    flex-direction: column;
+    min-height: 200px;
+}
+
+.fn-item-content {
+    font-size: 13px;
+    color: #333;
+    margin-top: 2px;
+}
+.fn-item-meta {
+    font-size: 11px;
+    color: #888;
+}

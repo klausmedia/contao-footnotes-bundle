@@ -1,0 +1,29 @@
+{% extends '@Contao/content_element/_base.html.twig' %}
+
+{% block content %}
+    {% block footnote_list %}
+        <ol class="fn-list" start="{{ start }}">
+            {% block footnote_items %}
+                {% for item in items %}
+                    {% block footnote_item %}
+                        <li id="{{ item.id }}" value="{{ item.number }}">
+                            {% block footnote_item_inner %}
+                                {% block footnote_backlinks %}
+                                    <span class="fn-backlinks">
+                                        {% if item.backlinks|length > 1 %}<span class="fn-backlinks-arrow" aria-hidden="true">↑</span>{% endif %}
+                                        {% for link in item.backlinks %}
+                                            <a href="{{ link.href }}" title="{{ link.title }}" aria-label="{{ link.title }}">{{ link.label }}</a>
+                                        {% endfor %}
+                                    </span>
+                                {% endblock %}
+                                {% block footnote_content %}
+                                    <span class="fn-content">{{ item.content|raw }}</span>
+                                {% endblock %}
+                            {% endblock %}
+                        </li>
+                    {% endblock %}
+                {% endfor %}
+            {% endblock %}
+        </ol>
+    {% endblock %}
+{% endblock %}

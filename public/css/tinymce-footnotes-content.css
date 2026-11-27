@@ -1,0 +1,47 @@
+/* Footnote placeholder in the editor */
+span.footnote-link {
+    display: inline-block;
+    vertical-align: super;
+    font-size: 10px;
+    line-height: 1;
+    font-weight: bold;
+    color: #007bff;
+    background: #eef4ff;
+    border: 1px solid #cce0ff;
+    border-radius: 2px;
+    padding: 1px 4px;
+    margin: 0 2px;
+    cursor: pointer;
+    user-select: none;
+    font-family: sans-serif;
+}
+
+span.footnote-link::before {
+    content: "[";
+}
+span.footnote-link::after {
+    content: "]";
+}
+
+/* Hidden element (also hidden by a parent) */
+body.parent-is-hidden { 
+    background-color: #fdf2f2 !important; 
+}
+
+body.parent-is-hidden::before {
+    content: "ⓘ " attr(data-fn-hidden-label);
+    display: block; 
+    background: #f8d7da; 
+    color: #721c24; 
+    padding: 5px 10px; 
+    font-size: 11px;
+    border-bottom: 1px solid #f5c6cb;
+    margin-bottom: 10px;
+    font-family: sans-serif;
+}
+
+/* Grey out the footnotes of a hidden element */
+body.parent-is-hidden span.footnote-link { 
+    opacity: 0.4; 
+    filter: grayscale(1); 
+}

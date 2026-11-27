@@ -1,0 +1,24 @@
+tl_footnotes:
+  footnote_legend: "Footnote"
+  alias: ["Alias", "Technical name of the placeholder in the text."]
+  content: ["Footnote text", "The content of the footnote. Changes apply to every place the footnote is used."]
+  ptable: ["Area", "Page or news item the footnote belongs to."]
+  ptables:
+    tl_page: "Pages"
+    tl_news: "News"
+  edit: ["Edit footnote", "Edit footnote ID %s"]
+  delete: ["Delete footnote", "Delete footnote ID %s and remove it from all texts"]
+  show: ["Footnote details", "Show the details of footnote ID %s"]
+  cleanup: ["Delete orphaned footnotes", "Delete footnotes that are no longer used in any text"]
+  continuousGroup: "continuous · %s page(s)"
+  count: "%s footnote(s)"
+  alsoOn: "also on: %s"
+  goToElements: "Open the element list of “%s”"
+  unused: "not used"
+  orphans: "Orphaned (records no longer in use)"
+  empty: "There are no footnotes yet."
+  scopeMissing: "Area %s no longer exists"
+  cleanupNone: "There are no orphaned footnotes."
+  cleanupConfirm: "The following %s footnote(s) are no longer used in any text and can be deleted:"
+  cleanupSubmit: "Delete orphaned footnotes now"
+  cleanupDone: "%s orphaned footnote(s) deleted."

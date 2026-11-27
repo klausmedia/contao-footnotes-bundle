@@ -1,0 +1,30 @@
+MOD:
+  footnotes: ["Fußnoten", "Fußnoten von Seiten und News verwalten"]
+
+CTE:
+  footnotes: "Fußnoten"
+  footnote_list: ["Fußnotenliste", "Erzeugt eine Liste aller aktiven Fußnoten auf der Seite."]
+
+MSC:
+  footnotes:
+    modalTitle: "Fußnote"
+    buttonCancel: "Abbrechen"
+    buttonSave: "Speichern"
+    tooltip: "Fußnote einfügen"
+    tabNew: "Neu"
+    tabReuse: "Wiederverwenden"
+    search: "Suchen"
+    searchPlaceholder: "Inhalt filtern …"
+    noneFound: "Keine Fußnoten gefunden."
+    selectFirst: "Bitte wählen Sie zuerst eine Fußnote aus der Liste aus."
+    saveError: "Die Fußnote konnte nicht gespeichert werden."
+    connectionError: "Verbindung zum Server fehlgeschlagen."
+    parentHidden: "Dieses Element ist durch ein Elternelement ausgeblendet."
+    disabled: "Fußnoten sind an dieser Stelle nicht verfügbar."
+    reuseUnused: "nicht verwendet"
+    layoutHint: "Fußnotenliste: zeigt im Frontend die Fußnoten der jeweils angezeigten Seite bzw. News."
+
+CFB:
+  footnoteJumpBack: "Zurück zum Text"
+  footnoteJumpBackPage: "Zurück zum Text auf „%s“"
+  footnoteJumpTo: "Zur Fußnote springen"

@@ -1,0 +1,59 @@
+{
+    "name": "klausmedia/contao-footnotes-bundle",
+    "description": "Footnotes for text elements: insert them in the rich text editor, number them automatically, also continuously across pages, and output them as an accessible list",
+    "type": "contao-bundle",
+    "license": "MIT",
+    "keywords": ["contao", "footnotes", "footnote", "references", "tinymce", "hugerte", "accessibility"],
+    "homepage": "https://github.com/klausmedia/contao-footnotes-bundle",
+    "authors": [
+        {
+            "name": "Benny Klaus",
+            "homepage": "https://klaus.media",
+            "role": "Developer"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/klausmedia/contao-footnotes-bundle/issues",
+        "source": "https://github.com/klausmedia/contao-footnotes-bundle",
+        "docs": "https://github.com/klausmedia/contao-footnotes-bundle#readme"
+    },
+    "require": {
+        "php": "^8.2",
+        "contao/core-bundle": "^5.7 || ^6.0",
+        "doctrine/dbal": "^3.6 || ^4.0",
+        "friendsofsymfony/http-cache": "^2.15 || ^3.0",
+        "symfony/config": "^6.4 || ^7.0 || ^8.0",
+        "symfony/dependency-injection": "^6.4 || ^7.0 || ^8.0",
+        "symfony/http-foundation": "^6.4 || ^7.0 || ^8.0",
+        "symfony/http-kernel": "^6.4 || ^7.0 || ^8.0",
+        "symfony/routing": "^6.4 || ^7.0 || ^8.0",
+        "symfony/security-bundle": "^6.4 || ^7.0 || ^8.0",
+        "symfony/security-csrf": "^6.4 || ^7.0 || ^8.0",
+        "symfony/service-contracts": "^3.0",
+        "symfony/translation-contracts": "^3.0",
+        "twig/twig": "^3.0"
+    },
+    "suggest": {
+        "contao/news-bundle": "Footnotes in news"
+    },
+    "conflict": {
+        "contao/manager-plugin": "<2.0 || >=3.0"
+    },
+    "require-dev": {
+        "contao/manager-plugin": "^2.0",
+        "phpunit/phpunit": "^10.5 || ^11.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "KlausMedia\\ContaoFootnotesBundle\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "KlausMedia\\ContaoFootnotesBundle\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "contao-manager-plugin": "KlausMedia\\ContaoFootnotesBundle\\ContaoManager\\Plugin"
+    }
+}

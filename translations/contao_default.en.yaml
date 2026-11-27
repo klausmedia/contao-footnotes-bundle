@@ -1,0 +1,30 @@
+MOD:
+  footnotes: ["Footnotes", "Manage the footnotes of pages and news"]
+
+CTE:
+  footnotes: "Footnotes"
+  footnote_list: ["Footnote list", "Generates a list of all active footnotes on the page."]
+
+MSC:
+  footnotes:
+    modalTitle: "Footnote"
+    buttonCancel: "Cancel"
+    buttonSave: "Save"
+    tooltip: "Insert footnote"
+    tabNew: "New"
+    tabReuse: "Reuse"
+    search: "Search"
+    searchPlaceholder: "Filter content …"
+    noneFound: "No footnotes found."
+    selectFirst: "Please select a footnote from the list first."
+    saveError: "The footnote could not be saved."
+    connectionError: "Connection to the server failed."
+    parentHidden: "This element is hidden by a parent element."
+    disabled: "Footnotes are not available here."
+    reuseUnused: "not used"
+    layoutHint: "Footnote list: shows the footnotes of the page or news item being displayed in the front end."
+
+CFB:
+  footnoteJumpBack: "Back to text"
+  footnoteJumpBackPage: "Back to text on “%s”"
+  footnoteJumpTo: "Jump to footnote"
