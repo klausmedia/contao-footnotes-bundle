@@ -81,15 +81,6 @@ final class FootnoteParser
         );
     }
 
-    /**
-     * Contao stores some characters as basic entities ([nbsp], [-], [&], [lt], [gt]) and restores them on output.
-     * Same replacement as StringUtil::restoreBasicEntities(), without depending on it across Contao versions.
-     */
-    public static function restoreBasicEntities(string $html): string
-    {
-        return str_replace(['[&]', '[&amp;]', '[lt]', '[gt]', '[nbsp]', '[-]'], ['&amp;', '&amp;', '&lt;', '&gt;', '&nbsp;', '&shy;'], $html);
-    }
-
     public static function placeholder(string $alias): string
     {
         return sprintf('<span class="footnote-link" data-footnote-alias="%s">*</span>', htmlspecialchars($alias, ENT_QUOTES));

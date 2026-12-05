@@ -29,6 +29,8 @@ namespace Contao {
     class ContentModel { public $id; public $pid; public $ptable; public $type = 'text'; public $fn_start = 0; public $fn_end = 0; }
     class PageModel { public $id; }
     class DataContainer { public function __construct(public $id, public $inputName = 'text') {} }
+    // Same mapping as Contao 5.x/6.0 (HTML variant)
+    class StringUtil { public static function restoreBasicEntities($s) { return str_replace(['[&]', '[&amp;]', '[lt]', '[gt]', '[nbsp]', '[-]', '[zwsp]', '[lsqb]', '[rsqb]'], ['&amp;', '&amp;', '&lt;', '&gt;', '&nbsp;', '&shy;', '&ZeroWidthSpace;', '&lsqb;', '&rsqb;'], $s); } }
 }
 namespace Twig {
     class Environment { public function render(string $name, array $c = []): string { return sprintf("\n<sup id=\"%s\"><a href=\"%s\">[%d]</a></sup>\n", $c['id'], $c['href'], $c['num']); } }

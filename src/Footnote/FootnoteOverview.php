@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KlausMedia\ContaoFootnotesBundle\Footnote;
 
+use Contao\StringUtil;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
@@ -243,7 +244,7 @@ class FootnoteOverview
 
     private function entry(array $row, ?int $number = null): array
     {
-        $text = trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(FootnoteParser::restoreBasicEntities((string) $row['content'])), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+        $text = trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(StringUtil::restoreBasicEntities((string) $row['content'])), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
 
         return [
             'id' => (int) $row['id'],
