@@ -230,7 +230,7 @@ namespace {
         'tl_footnotes' => [
             $fn(1, 'tl_page', 10, ':intro'), $fn(2, 'tl_page', 10, ':a'), $fn(3, 'tl_page', 10, ':b'), $fn(4, 'tl_page', 10, ':c'),
             $fn(5, 'tl_page', 10, ':d'), $fn(6, 'tl_page', 10, ':e'), $fn(7, 'tl_page', 10, ':unused'),
-            $fn(8, 'tl_page', 11, ':a'), $fn(9, 'tl_page', 15, ':f'), $fn(10, 'tl_page', 20, ':g'), $fn(11, 'tl_news', 5, ':n'),
+            $fn(8, 'tl_page', 11, ':a'), $fn(9, 'tl_page', 15, ':f'), $fn(10, 'tl_page', 20, ':g'), ['content' => 'Text[nbsp]:n'] + $fn(11, 'tl_news', 5, ':n'),
             $fn(12, 'tl_page', 10, ':x'),
         ],
     ]);
@@ -413,6 +413,7 @@ namespace {
     $result = $list->show($element(1, 'tl_theme'), '/news-leser/beitrag');
     $check('news reader page: layout list shows the footnotes of the rendered news item', [1], array_column($result['data']['items'], 'number'));
     $check('... with the back link on this page', '/news-leser/beitrag#fnref-1-5000', $result['data']['items'][0]['backlinks'][0]['href']);
+    $check('... and basic entities restored ([nbsp])', 'Text&nbsp;:n', $result['data']['items'][0]['content']);
 
     $display('/contao', null, ['_scope' => 'backend']);
     $result = $list->show($element(1, 'tl_theme'));

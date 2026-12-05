@@ -45,4 +45,11 @@ class FootnoteParserTest extends TestCase
 
         $this->assertSame('AB<span class="footnote-link" data-footnote-alias=":2">*</span>', FootnoteParser::removeAlias($html, ':1'));
     }
+
+    public function testRestoresBasicEntities(): void
+    {
+        $html = 'S.[nbsp]12 Fuß[-]note [lt]a[gt] [&] [&amp;]';
+
+        $this->assertSame('S.&nbsp;12 Fuß&shy;note &lt;a&gt; &amp; &amp;', FootnoteParser::restoreBasicEntities($html));
+    }
 }
