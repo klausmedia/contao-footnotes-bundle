@@ -11,6 +11,7 @@ use Contao\CoreBundle\Twig\FragmentTemplate;
 use Contao\PageModel;
 use KlausMedia\ContaoFootnotesBundle\Footnote\FootnoteManager;
 use KlausMedia\ContaoFootnotesBundle\Footnote\FootnoteNumberer;
+use KlausMedia\ContaoFootnotesBundle\Footnote\FootnoteParser;
 use KlausMedia\ContaoFootnotesBundle\Footnote\PageTree;
 use KlausMedia\ContaoFootnotesBundle\Footnote\PageUrlResolver;
 use KlausMedia\ContaoFootnotesBundle\Footnote\RenderedUnits;
@@ -103,7 +104,7 @@ class FootnoteListController extends AbstractContentElementController
                 'backlinks' => $backlinks,
                 'backHref' => $backlinks[0]['href'] ?? '',
                 // Fragment-only links would resolve against <base href>
-                'content' => preg_replace('/href="#([^"]+)"/', 'href="'.htmlspecialchars($baseUri, ENT_QUOTES).'#$1"', $entry['content']),
+                'content' => preg_replace('/href="#([^"]+)"/', 'href="'.htmlspecialchars($baseUri, ENT_QUOTES).'#$1"', FootnoteParser::restoreBasicEntities($entry['content'])),
             ];
         }
 
