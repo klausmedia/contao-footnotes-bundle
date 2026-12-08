@@ -4,6 +4,8 @@
 
 Fußnoten für Text-Elemente: im Editor einfügen, automatisch nummerieren und als barrierearme Liste ausgeben. Eine Fußnote lässt sich mehrfach verwenden, auch über mehrere Seiten mit durchgehender Nummerierung.
 
+![Text mit Fußnoten und Fußnotenliste im Frontend](docs/images/frontend-adding-footnotes.png)
+
 ## Voraussetzungen
 
 - Contao 5.7 oder Contao 6.x
@@ -34,6 +36,13 @@ Der Editor der Text-Elemente bekommt am Ende der Toolbar eine Fußnoten-Schaltfl
 
 - **Neu**: den Fußnotentext schreiben. Die Fußnote wird an der Cursorposition eingefügt.
 - **Wiederverwenden**: eine Fußnote wählen, die es auf der Seite bzw. in der Nachricht schon gibt (bei fortlaufender Nummerierung: in der Gruppe). Sie behält ihre Nummer.
+
+![Fußnoten-Schaltfläche am Ende der Editor-Toolbar](docs/images/backend-editor-button.png)
+
+<p>
+  <img src="docs/images/backend-dialog-new.png" width="49%" alt="Fußnoten-Dialog, Reiter Neu">
+  <img src="docs/images/backend-dialog-reuse.png" width="49%" alt="Fußnoten-Dialog, Reiter Wiederverwenden">
+</p>
 
 Ein Doppelklick auf eine Fußnote im Text öffnet sie zum Bearbeiten. Im Text lässt sich eine Fußnote nicht überschreiben, nur als Ganzes löschen.
 
@@ -70,11 +79,15 @@ Handbuch  [x] Fußnoten fortlaufend nummerieren
  └─ Kapitel 3   Text: E[5] … A[1]         Liste: 1, 5
 ```
 
+![Einstellung Fußnoten fortlaufend nummerieren in den Seiteneinstellungen](docs/images/backend-page-settings.png)
+
 - Die Seiten werden in der Reihenfolge der Seitenstruktur nummeriert: Elternseite vor ihren Unterseiten, Geschwister nach ihrer Sortierung. Startnummern sind nicht nötig, wer eine Seite verschiebt, nummeriert die Gruppe neu.
 - Die Fußnoten gehören der Gruppe: **Wiederverwenden** bietet die Fußnoten aller Seiten an, und eine wiederverwendete Fußnote trägt auf jeder Seite dieselbe Nummer.
 - Die Fußnotenliste einer Seite enthält alle Fußnoten, die auf dieser Seite vorkommen, mit Rücksprüngen zu allen Stellen auf allen Seiten.
 - Eine Unterseite mit eigener Einstellung bildet eine eigene Gruppe.
 - Beim Ein- oder Ausschalten einer Gruppe werden die Fußnoten der betroffenen Seiten in ihre neue Gruppe kopiert. Die alten Datensätze erscheinen danach im Backend-Modul als verwaist und lassen sich dort löschen.
+
+![Zweite Seite einer Gruppe: Die Nummerierung geht mit 4 weiter, Fußnote 2 von der ersten Seite behält ihre Nummer](docs/images/frontend-across-pages.png)
 
 ## Backend: Inhalte → Fußnoten
 
@@ -85,7 +98,11 @@ Das Modul zeigt die Fußnoten in der Seitenstruktur:
 - Der Baum lässt sich auf- und zuklappen (der Zustand bleibt im Browser gespeichert) und in der rechten Spalte nach Text filtern.
 - Eine Schaltfläche neben jeder Fußnote öffnet die Elementliste des Artikels, der Nachricht oder des verschachtelten Elements, in dem sie steht.
 
+![Backend-Modul Inhalte → Fußnoten](docs/images/backend-module.png)
+
 **Bearbeiten** ändert den Fußnotentext an allen Stellen, an denen die Fußnote verwendet wird. Der Editor bietet dieselben Funktionen wie im Fußnoten-Dialog.
+
+![Bearbeiten einer Fußnote im Backend-Modul](docs/images/backend-module-edit.png)
 
 **Löschen** entfernt die Fußnote aus allen Texten. Vorher entsteht von jedem geänderten Element eine Version. Eine gelöschte Fußnote lässt sich unter **System → Wiederherstellen** zurückholen. Danach im Element über die Versionsauswahl die vorherige Version einspielen, dann steht die Fußnote wieder im Text.
 
@@ -94,6 +111,8 @@ Das Modul zeigt die Fußnoten in der Seitenstruktur:
 ## Elementliste im Backend
 
 Die Nummern in der Vorschau der Elementliste aktualisieren sich ohne Neuladen, sobald Elemente aus- oder eingeblendet, verschoben oder gelöscht werden. Eine Fußnotenliste im selben Artikel oder verschachtelten Element aktualisiert sich mit. Geänderte Elemente zeigen kurz eine Linie an ihrem unteren Rand.
+
+![Elementliste mit Fußnotennummern und einer Fußnotenliste in der Vorschau](docs/images/backend-element-list.png)
 
 ## Kopieren und Verschieben
 
