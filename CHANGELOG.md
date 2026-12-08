@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.2 – 2026-12-08
 
 - Changed: use Contao's `StringUtil::restoreBasicEntities()`, so that `[zwsp]`, `[lsqb]` and `[rsqb]` are restored as well.
 
