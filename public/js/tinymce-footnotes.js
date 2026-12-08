@@ -5,6 +5,9 @@
     const MINI_EDITOR_ID = 'fn-editor-inner';
     // Editor of the footnote text: in the dialog and in the backend module
     const FOOTNOTE_TEXT_TOOLBAR = 'bold italic | link unlink';
+    // Only what the toolbar offers, so that pasted formatting (fonts, colours, spans …) is removed.
+    // Same rules as FootnoteSanitizer (PHP) and backend-footnotes.js (editor of the backend module).
+    const FOOTNOTE_TEXT_ELEMENTS = 'p,br,strong/b,em/i,a[href|target|title|rel]';
 
     const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -187,6 +190,7 @@
                 statusbar: false,
                 plugins: 'link',
                 toolbar: FOOTNOTE_TEXT_TOOLBAR,
+                valid_elements: FOOTNOTE_TEXT_ELEMENTS,
                 content_css: opt('footnotes_content_css'),
                 skin: editor.options.get('skin'),
                 // Options that only TinyMCE knows

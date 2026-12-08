@@ -22,6 +22,9 @@ namespace Symfony\Component\Security\Csrf {
     class CsrfToken { public function __construct(private string $value) {} public function getValue(): string { return $this->value; } }
     interface CsrfTokenManagerInterface { public function getToken(string $tokenId): CsrfToken; }
 }
+namespace Contao\CoreBundle\InsertTag {
+    class InsertTagParser { public function replaceInline(string $input): string { return str_replace('{{date::Y}}', '2026', $input); } }
+}
 namespace Contao\CoreBundle\Twig {
     class FragmentTemplate { public array $data = []; public function set(string $k, $v): void { $this->data[$k] = $v; } public function getResponse(): \Symfony\Component\HttpFoundation\Response { return new \Symfony\Component\HttpFoundation\Response('rendered'); } }
 }
@@ -232,7 +235,7 @@ namespace {
         'tl_footnotes' => [
             $fn(1, 'tl_page', 10, ':intro'), $fn(2, 'tl_page', 10, ':a'), $fn(3, 'tl_page', 10, ':b'), $fn(4, 'tl_page', 10, ':c'),
             $fn(5, 'tl_page', 10, ':d'), $fn(6, 'tl_page', 10, ':e'), $fn(7, 'tl_page', 10, ':unused'),
-            $fn(8, 'tl_page', 11, ':a'), $fn(9, 'tl_page', 15, ':f'), $fn(10, 'tl_page', 20, ':g'), ['content' => 'Text[nbsp]:n'] + $fn(11, 'tl_news', 5, ':n'),
+            $fn(8, 'tl_page', 11, ':a'), $fn(9, 'tl_page', 15, ':f'), $fn(10, 'tl_page', 20, ':g'), ['content' => 'Text[nbsp]:n {{date::Y}}'] + $fn(11, 'tl_news', 5, ':n'),
             $fn(12, 'tl_page', 10, ':x'),
         ],
     ]);
@@ -360,7 +363,7 @@ namespace {
     };
 
     // The base URI of the back links comes from the request passed to the controller
-    $list = new class($resolver, $manager, $pageTree, $urls, $rendered, $listStack, $translator) extends FootnoteListController {
+    $list = new class($resolver, $manager, $pageTree, $urls, $rendered, $listStack, $translator, new \Contao\CoreBundle\InsertTag\InsertTagParser()) extends FootnoteListController {
         public function show(ContentModel $model, ?string $uri = null): array
         {
             $template = new FragmentTemplate();
@@ -415,7 +418,7 @@ namespace {
     $result = $list->show($element(1, 'tl_theme'), '/news-leser/beitrag');
     $check('news reader page: layout list shows the footnotes of the rendered news item', [1], array_column($result['data']['items'], 'number'));
     $check('... with the back link on this page', '/news-leser/beitrag#fnref-1-5000', $result['data']['items'][0]['backlinks'][0]['href']);
-    $check('... and basic entities restored ([nbsp])', 'Text&nbsp;:n', $result['data']['items'][0]['content']);
+    $check('... with basic entities restored ([nbsp]) and insert tags replaced', 'Text&nbsp;:n 2026', $result['data']['items'][0]['content']);
 
     $display('/contao', null, ['_scope' => 'backend']);
     $result = $list->show($element(1, 'tl_theme'));
@@ -468,7 +471,7 @@ namespace {
         '  Impressum (1)',
         '    [1] Text :g',
     ], $outline($overview['pages']));
-    $check('module tree: news by archive', ['tl_footnotes.ptables.tl_news (1) open', '  Blog (1) open', '    News 5 (1)', '      [1] Text :n'], $outline($overview['news']));
+    $check('module tree: news by archive', ['tl_footnotes.ptables.tl_news (1) open', '  Blog (1) open', '    News 5 (1)', '      [1] Text :n {{date::Y}}'], $outline($overview['news']));
     $check('module tree: orphaned record of a page that joined the group', [[8, 'tl_page.11', 'Kapitel 1']], array_map(fn ($e) => [$e['id'], $e['scope'], $e['scopeTitle']], $overview['orphans']));
     $find = function (array $nodes, string $key) use (&$find): ?array { foreach ($nodes as $n) { if ($n['key'] === $key) { return $n; } if ($r = $find($n['children'], $key)) { return $r; } } return null; };
     $check('links: nested element points to its parent element (element list of the nested element)', [['table' => 'tl_content', 'id' => 1202, 'root' => 'tl_article', 'title' => 'Gruppe', 'type' => 'text']], $find($overview['pages'], 'p12')['footnotes'][2]['links']);

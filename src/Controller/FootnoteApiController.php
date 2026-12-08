@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace KlausMedia\ContaoFootnotesBundle\Controller;
 
-use Contao\Config;
 use Contao\Controller;
 use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\CoreBundle\Security\ContaoCorePermissions;
-use Contao\Input;
 use Contao\StringUtil;
 use KlausMedia\ContaoFootnotesBundle\Footnote\FootnoteManager;
 use KlausMedia\ContaoFootnotesBundle\Footnote\FootnoteParser;
 use KlausMedia\ContaoFootnotesBundle\Footnote\FootnoteRepository;
+use KlausMedia\ContaoFootnotesBundle\Footnote\FootnoteSanitizer;
 use KlausMedia\ContaoFootnotesBundle\Footnote\PageTree;
 use KlausMedia\ContaoFootnotesBundle\Footnote\Scope;
 use KlausMedia\ContaoFootnotesBundle\Footnote\ScopeResolver;
@@ -38,6 +37,7 @@ class FootnoteApiController
         private readonly PageTree $pageTree,
         private readonly ScopeResolver $scopeResolver,
         private readonly ContaoFramework $framework,
+        private readonly FootnoteSanitizer $sanitizer,
         private readonly Security $security,
         #[Autowire(service: 'contao.csrf.token_manager')]
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
@@ -131,7 +131,7 @@ class FootnoteApiController
 
         $scope = $this->createScope($data['ptable'] ?? null, $data['pid'] ?? null);
         $alias = (string) ($data['alias'] ?? '');
-        $content = $this->sanitize((string) ($data['content'] ?? ''));
+        $content = $this->sanitizer->sanitize((string) ($data['content'] ?? ''));
 
         if (null === $scope || !FootnoteParser::isValidAlias($alias) || '' === $content) {
             return new JsonResponse(['error' => 'Missing or invalid parameters'], JsonResponse::HTTP_BAD_REQUEST);
@@ -177,18 +177,6 @@ class FootnoteApiController
         );
 
         return $footnotes;
-    }
-
-    /**
-     * Applies the same HTML filter as Contao does for rich text fields.
-     */
-    private function sanitize(string $html): string
-    {
-        $this->framework->initialize();
-
-        $config = $this->framework->getAdapter(Config::class);
-
-        return trim($this->framework->getAdapter(Input::class)->stripTags($html, $config->get('allowedTags'), $config->get('allowedAttributes')));
     }
 
     private function createScope(mixed $ptable, mixed $pid): ?Scope

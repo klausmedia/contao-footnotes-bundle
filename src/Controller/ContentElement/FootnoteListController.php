@@ -7,6 +7,7 @@ namespace KlausMedia\ContaoFootnotesBundle\Controller\ContentElement;
 use Contao\ContentModel;
 use Contao\CoreBundle\Controller\ContentElement\AbstractContentElementController;
 use Contao\CoreBundle\DependencyInjection\Attribute\AsContentElement;
+use Contao\CoreBundle\InsertTag\InsertTagParser;
 use Contao\CoreBundle\Twig\FragmentTemplate;
 use Contao\PageModel;
 use Contao\StringUtil;
@@ -40,6 +41,7 @@ class FootnoteListController extends AbstractContentElementController
         private readonly RenderedUnits $renderedUnits,
         private readonly RequestStack $requestStack,
         private readonly TranslatorInterface $translator,
+        private readonly InsertTagParser $insertTagParser,
     ) {
     }
 
@@ -103,8 +105,10 @@ class FootnoteListController extends AbstractContentElementController
                 'number' => $entry['number'],
                 'backlinks' => $backlinks,
                 'backHref' => $backlinks[0]['href'] ?? '',
+                // Insert tags are replaced here: Contao 6 no longer replaces them in the page output, and the Twig
+                // filter differs between the versions (insert_tag_raw in 5.7, insert_tag_html in 6).
                 // Fragment-only links would resolve against <base href>
-                'content' => preg_replace('/href="#([^"]+)"/', 'href="'.htmlspecialchars($baseUri, ENT_QUOTES).'#$1"', StringUtil::restoreBasicEntities($entry['content'])),
+                'content' => preg_replace('/href="#([^"]+)"/', 'href="'.htmlspecialchars($baseUri, ENT_QUOTES).'#$1"', $this->insertTagParser->replaceInline(StringUtil::restoreBasicEntities($entry['content']))),
             ];
         }
 

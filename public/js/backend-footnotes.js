@@ -182,9 +182,13 @@
 
         const options = editor.options;
 
-        // Text of a footnote (backend module): only the plugins of the editor in the footnote dialog
+        // Text of a footnote (backend module): only the plugins and elements of the editor in the footnote dialog,
+        // so that pasted formatting is removed (same rules as FOOTNOTE_TEXT_ELEMENTS in tinymce-footnotes.js)
         if ('footnote_text' === config.footnotes_mode) {
             options.set('plugins', 'link');
+            options.set('valid_elements', 'p,br,strong/b,em/i,a[href|target|title|rel]');
+            // The editor template may allow further elements (e.g. Contao's be_tinyMCE)
+            options.set('extended_valid_elements', '');
         }
 
         options.set('external_plugins', { ...(options.get('external_plugins') || {}), footnotes: config.footnotes_plugin_url });
