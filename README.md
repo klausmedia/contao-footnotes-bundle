@@ -4,6 +4,8 @@
 
 Footnotes for text elements: insert them in the rich text editor, number them automatically and output them as an accessible list. A footnote can be reused several times, also across several pages with continuous numbering.
 
+![Text with footnotes and the footnote list in the front end](docs/images/frontend-adding-footnotes.png)
+
 ## Requirements
 
 - Contao 5.7 or Contao 6.x
@@ -34,6 +36,13 @@ The rich text editor of text elements gets a footnote button at the end of its t
 
 - **New**: write the footnote text. It is inserted at the cursor position.
 - **Reuse**: choose a footnote that already exists on the page or news item (with continuous numbering: in the group). It keeps its number.
+
+![Footnote button at the end of the editor toolbar](docs/images/backend-editor-button.png)
+
+<p>
+  <img src="docs/images/backend-dialog-new.png" width="49%" alt="Footnote dialog, tab New">
+  <img src="docs/images/backend-dialog-reuse.png" width="49%" alt="Footnote dialog, tab Reuse">
+</p>
 
 Double-click a footnote in the text to edit it. A footnote cannot be overwritten in the text, only deleted as a whole.
 
@@ -70,11 +79,15 @@ Manual  [x] Continuous footnote numbering
  └─ Chapter 3   text: E[5] … A[1]         list: 1, 5
 ```
 
+![Setting Continuous footnote numbering in the page settings](docs/images/backend-page-settings.png)
+
 - The pages are numbered in the order of the site structure: parent page before its subpages, siblings by their sorting. No start numbers are needed, moving a page renumbers the group.
 - The footnotes belong to the group: **Reuse** offers the footnotes of all pages, and a reused footnote keeps its number on every page.
 - The footnote list of a page contains all footnotes used on that page, with back links to every place on every page.
 - A subpage with its own setting starts a separate group.
 - When a group is switched on or off, the footnotes of the affected pages are copied to their new group. The old records then appear as orphaned in the backend module and can be deleted there.
+
+![Second page of a group: the numbering continues with 4, footnote 2 from the first page keeps its number](docs/images/frontend-across-pages.png)
 
 ## Backend: Content → Footnotes
 
@@ -85,7 +98,11 @@ The module shows the footnotes in the site structure:
 - The tree can be expanded and collapsed (the state is remembered in the browser) and filtered by text in the right column.
 - A button next to each footnote opens the element list of the article, news item or nested element in which it is used.
 
+![Backend module Content → Footnotes](docs/images/backend-module.png)
+
 **Editing** changes the footnote text everywhere it is used. The editor offers the same functions as in the footnote dialog.
+
+![Editing a footnote in the backend module](docs/images/backend-module-edit.png)
 
 **Deleting** a footnote removes its references from all texts. Before that, a version of each changed element is created. A deleted footnote can be restored under **System → Restore**. Then restore the previous version of the element in its version menu to put the reference back.
 
@@ -94,6 +111,8 @@ The module shows the footnotes in the site structure:
 ## Back end element list
 
 The numbers in the preview of the element list are updated without reloading the page when elements are hidden, shown, moved or deleted. A footnote list in the same article or nested element is updated as well. Changed elements are marked with a short line at their bottom edge.
+
+![Element list with footnote numbers and a footnote list in the preview](docs/images/backend-element-list.png)
 
 ## Copying and moving
 
