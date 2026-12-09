@@ -32,7 +32,7 @@ Die Aktualisierung der Datenbank legt Folgendes an:
 
 ## Fußnoten einfügen
 
-Der Editor der Text-Elemente bekommt am Ende der Toolbar eine Fußnoten-Schaltfläche. Sie öffnet einen Dialog mit zwei Reitern:
+Der Editor der Text-Elemente (und anderer Inhaltselemente, siehe unten) bekommt am Ende der Toolbar eine Fußnoten-Schaltfläche. Sie öffnet einen Dialog mit zwei Reitern:
 
 - **Neu**: den Fußnotentext schreiben. Die Fußnote wird an der Cursorposition eingefügt.
 - **Wiederverwenden**: eine Fußnote wählen, die es auf der Seite bzw. in der Nachricht schon gibt (bei fortlaufender Nummerierung: in der Gruppe). Sie behält ihre Nummer.
@@ -47,6 +47,29 @@ Der Editor der Text-Elemente bekommt am Ende der Toolbar eine Fußnoten-Schaltfl
 Ein Doppelklick auf eine Fußnote im Text öffnet sie zum Bearbeiten. Im Text lässt sich eine Fußnote nicht überschreiben, nur als Ganzes löschen.
 
 Das Bundle ersetzt das Editor-Template nicht. Die Schaltfläche kommt erst im Browser zum Editor dazu, angepasste `be_tinyMCE`-Templates behalten deshalb ihre eigenen Schaltflächen und Einstellungen. Das funktioniert mit TinyMCE (Contao 5.7) und HugeRTE (Contao 6).
+
+## Fußnoten in anderen Feldern
+
+Nicht nur das Textfeld: Jedes Editor-Feld eines Inhaltselements bekommt die Fußnoten-Schaltfläche, auch in Elementen anderer Erweiterungen und in [Rocksolid Custom Elements](https://github.com/madeyourday/contao-rocksolid-custom-elements), einschließlich der Felder innerhalb eines Feldes vom Typ `list` (`'inputType' => 'list'`, wiederholbare Feldgruppen). Eine Konfiguration ist nicht nötig. Innerhalb eines Elements werden die Fußnoten in der Reihenfolge der Felder im Bearbeitungsformular nummeriert (bei Custom Elements: in der Reihenfolge ihrer Konfiguration). Die Nummern müssen auf allen Seiten, in den Rücksprüngen und im Backend gleich sein. Sie können deshalb nicht vom Template abhängen, das erst bei der Ausgabe ausgewertet wird. Gibt ein Template die Felder in anderer Reihenfolge aus, legt man die Felder in der Konfiguration in der Reihenfolge des Templates an. Mehrere Editoren in einem Element setzen ihre Nummern schon beim Bearbeiten fort.
+
+Um die Schaltfläche für ein Feld abzuschalten, setzt man `footnotes` auf `false`. In der Konfiguration eines Custom Elements (`templates/rsce_*_config.php`):
+
+```php
+'fields' => [
+    'text' => [
+        'inputType' => 'textarea',
+        'eval' => ['rte' => 'tinyMCE', 'footnotes' => false],
+    ],
+],
+```
+
+Für das Feld einer anderen Erweiterung, in `contao/dca/tl_content.php` der eigenen Anwendung:
+
+```php
+$GLOBALS['TL_DCA']['tl_content']['fields']['feldname']['eval']['footnotes'] = false;
+```
+
+Das Template muss das Feld als HTML ausgeben. Entfernt es die Tags (z. B. mit `striptags`) oder nutzt es den Wert in einem Attribut, erscheint dort ein Sternchen statt der Nummer. Für solche Felder schaltet man die Fußnoten ab.
 
 ## Nummerierung
 
@@ -93,10 +116,25 @@ Handbuch  [x] Fußnoten fortlaufend nummerieren
 
 Das Modul zeigt die Fußnoten in der Seitenstruktur:
 
-- Unter jeder Seite stehen die Fußnoten, die auf ihr vorkommen, mit ihrer Nummer. Eine Fußnote, die auf mehreren Seiten vorkommt, steht unter jeder davon, mit „auch auf: …“. Gruppen mit fortlaufender Nummerierung sind gekennzeichnet.
+- Unter jeder Seite stehen die Fußnoten, die auf ihr vorkommen, mit ihrer Nummer. Eine Fußnote, die auf mehreren Seiten vorkommt, steht unter jeder davon, mit „auch auf: …“.
+- Gruppen mit fortlaufender Nummerierung sind gekennzeichnet. Die Kennzeichnung öffnet die Fußnoten-Einstellungen der Seite.
 - Nachrichten stehen nach Archiv geordnet. Fußnoten, die nicht mehr verwendet werden, sind als „nicht verwendet“ gekennzeichnet oder stehen unter „Verwaist“.
-- Der Baum lässt sich auf- und zuklappen (der Zustand bleibt im Browser gespeichert) und in der rechten Spalte nach Text filtern.
-- Eine Schaltfläche neben jeder Fußnote öffnet die Elementliste des Artikels, der Nachricht oder des verschachtelten Elements, in dem sie steht.
+- Der Baum lässt sich auf- und zuklappen, mit **Alle öffnen/schließen** auch auf einmal. Der Zustand bleibt im Browser gespeichert.
+- Neben dem Stift (Fußnotentext bearbeiten) hat jede Fußnote zwei Schaltflächen:
+  - **Element bearbeiten** öffnet das Inhaltselement mit dem Verweis, wenn die Fußnote auf der Seite in genau einem Element steht. Der Tooltip nennt den Elementtyp.
+  - **Elementliste** öffnet die Elementliste des Artikels, der Nachricht oder des verschachtelten Elements, in dem die Fußnote steht.
+
+**Suchen und filtern** in der rechten Spalte (auf schmalen Bildschirmen über die Filter-Schaltfläche):
+
+| Eingabe | Zeigt |
+|---|---|
+| `Impressum` | Fußnoten, deren Text das Wort enthält, und alle Fußnoten unter einer Seite, einem Archiv oder einer Nachricht mit diesem Titel |
+| `#3` oder `[3]` | Fußnote Nummer 3 auf allen Seiten |
+| `#3-7` oder `[3 – 7]` | Nummern 3 bis 7; `#10-` ab 10, `#-5` bis 5 |
+| `#1 #4-5` | mehrere Nummern, eine davon muss passen |
+| `Impressum #2-4` | kombiniert: Nummern 2 bis 4 unter der Seite „Impressum“ |
+
+Jedes Wort muss passen. **Nur nicht verwendete** zeigt nur Fußnoten, die in keinem Text verwendet werden, auch zusammen mit der Suche.
 
 ![Backend-Modul Inhalte → Fußnoten](docs/images/backend-module.png)
 
@@ -138,8 +176,8 @@ Der Fußnotentext liegt in `tl_footnotes` (`ptable` = `tl_page` oder `tl_news`, 
 
 ## Einschränkungen
 
-- Fußnoten funktionieren im Textfeld von Inhaltselementen. Andere Editor-Felder, z. B. in eigenen Elementtypen, werden nicht unterstützt.
-- Ändert man den Typ eines Elements, z. B. von „Text“ in „Überschrift“, behält Contao den alten Text, gibt ihn aber nicht mehr aus. Seine Fußnoten zählen dann nicht mehr mit.
+- Fußnoten funktionieren in den Editor-Feldern von Inhaltselementen, nicht in anderen Tabellen (z. B. im Teaser einer Nachricht).
+- Ändert man den Typ eines Elements, z. B. von „Text“ in „Überschrift“, behält Contao den alten Text, gibt ihn aber nicht mehr aus. Seine Fußnoten zählen dann nicht mehr mit. Das gilt auch für die Daten eines früheren Custom Elements.
 - Fußnoten in Elementen, die über „Inhaltselement einfügen“ auf einer anderen Seite erscheinen, werden nach ihrer ursprünglichen Seite nummeriert.
 - Ein Verweis springt immer zur Fußnotenliste der eigenen Seite. Jede Seite mit Fußnoten braucht deshalb eine Fußnotenliste, als Inhaltselement oder im Seitenlayout.
 

@@ -28,6 +28,9 @@ globalThis.document = {
         const id = selector.match(/^\[data-footnotes-for="(.+)"\]$/)?.[1];
         return id && markers[id] ? fakeEl({ 'data-footnotes-config': markers[id] }) : null;
     },
+    querySelectorAll: (selector) => (selector === '[data-footnotes-for]'
+        ? Object.entries(markers).map(([id, config]) => fakeEl({ 'data-footnotes-for': id, 'data-footnotes-config': config }))
+        : []),
     createElement: () => {
         const el = fakeEl();
         Object.defineProperty(el, 'innerHTML', { set(v) { this.textContent = String(v).replace(/<[^>]*>/g, ''); }, get() { return ''; } });
@@ -53,12 +56,14 @@ new Function(readFileSync(pluginFile, 'utf8'))();
 
 let editorCount = 0;
 
-function makeEditor(config, spans, editorOptions = { toolbar: 'bold italic | code' }) {
+function makeEditor(config, spans, editorOptions = { toolbar: 'bold italic | code' }, editorId = null) {
     const handlers = {};
     let dialog = null;
     const inserted = [];
-    const id = `ctrl_text_${++editorCount}`;
-    markers[id] = JSON.stringify(config);
+    const id = editorId ?? `ctrl_text_${++editorCount}`;
+    if (config) {
+        markers[id] = JSON.stringify(config);
+    }
     const filters = { parser: {}, serializer: {} };
     const editor = {
         id,
@@ -261,6 +266,43 @@ const span = (alias) => fakeEl({ 'data-footnote-alias': alias });
     assert.equal(ed.options.values.menubar, false);
     assert.equal(ed.button, undefined, 'no footnote button');
     console.log('OK   footnote text editor like the dialog');
+}
+
+// 13) Several editors of the same element (e.g. Rocksolid Custom Elements): the numbering continues
+{
+    const first = [span(':a'), span(':b')];
+    const second = [span(':b'), span(':c'), span(':k')];
+    const config = { footnotes_enabled: true, footnotes_start: 2, footnotes_known: { ':k': 1 }, footnotes_element: 77 };
+    const ed1 = makeEditor(config, first, undefined, 'ctrl_rsce_field_text');
+    const ed2 = makeEditor(config, second, undefined, 'ctrl_rsce_field_items__0__text');
+    pluginFn(ed1);
+    pluginFn(ed2);
+    await ed1.fire('init');
+    await ed2.fire('init');
+    assert.deepEqual([first, second].map((spans) => spans.map((s) => s.textContent)), [['2', '3'], ['3', '4', '1']]);
+
+    first.unshift(span(':new'));
+    await ed1.fire('Change');
+    assert.deepEqual(second.map((s) => s.textContent), ['4', '5', '1'], 'the following editor is renumbered');
+
+    // An editor of another element does not continue the numbering
+    const other = [span(':z')];
+    const ed3 = makeEditor({ ...config, footnotes_element: 78 }, other);
+    pluginFn(ed3);
+    await ed3.fire('init');
+    assert.equal(other[0].textContent, '2');
+    console.log('OK   editors of the same element continue the numbering');
+}
+
+// 14) Moved list item of a custom element: the marker still has the old index
+{
+    const spans = [span(':a')];
+    makeEditor({ footnotes_enabled: true, footnotes_start: 9 }, [], undefined, 'ctrl_rsce_field_slides__3__text');
+    const ed = makeEditor(null, spans, undefined, 'ctrl_rsce_field_slides__0__text');
+    pluginFn(ed);
+    await ed.fire('init');
+    assert.equal(spans[0].textContent, '9');
+    console.log('OK   marker found with another list index');
 }
 
 console.log('ALL OK');

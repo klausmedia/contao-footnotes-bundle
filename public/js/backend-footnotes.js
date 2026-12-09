@@ -147,6 +147,22 @@
     }
 
     /**
+     * The marker of an editor (EditorMarkerCallback). Rocksolid Custom Elements does not rename custom attributes
+     * when list items are moved or duplicated, so the index of a list item ("__0__") may differ.
+     */
+    const findMarker = (id) => {
+        const exact = document.querySelector(`[data-footnotes-for="${CSS.escape(id)}"]`);
+
+        if (exact || !/__\d+__/.test(id)) {
+            return exact;
+        }
+
+        const normalize = (value) => value.replace(/__\d+__/g, '__n__');
+
+        return [...document.querySelectorAll('[data-footnotes-for]')].find((el) => normalize(el.getAttribute('data-footnotes-for')) === normalize(id)) || null;
+    };
+
+    /**
      * Adds the footnote plugin to the editors of fields with a footnote configuration (EditorMarkerCallback),
      * whatever editor template they use. "AddEditor" fires before the editor loads its plugins, so the options set
      * here are still taken into account. The existing options are only extended. The toolbar option does not exist
@@ -167,7 +183,7 @@
     }
 
     function addFootnotesToEditor(editor) {
-        const marker = document.querySelector(`[data-footnotes-for="${CSS.escape(editor.id)}"]`);
+        const marker = findMarker(editor.id);
         let config = null;
 
         try {
@@ -201,8 +217,41 @@
         }
     }
 
+    /**
+     * Link from the badge "continuous" of the backend module to the page settings (#pal_footnote_legend): the legend
+     * is collapsed by default, so it is opened like by Contao's jump targets and scrolled into view.
+     */
+    function openLegendFromHash() {
+        const id = decodeURIComponent(window.location.hash.slice(1));
+
+        if ('pal_footnote_legend' !== id) {
+            return;
+        }
+
+        const fieldset = document.getElementById(id);
+
+        if (!fieldset) {
+            return;
+        }
+
+        // Stimulus connects the controllers after the page has been rendered
+        setTimeout(() => {
+            fieldset.dispatchEvent(new CustomEvent('contao--jump-targets:scrollto'));
+            fieldset.classList.remove('collapsed');
+            fieldset.scrollIntoView({ block: 'start' });
+        }, 0);
+    }
+
     installEditorHook();
     document.addEventListener('DOMContentLoaded', installEditorHook);
+
+    document.addEventListener('turbo:load', openLegendFromHash);
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', openLegendFromHash);
+    } else {
+        openLegendFromHash();
+    }
 
     window.klausmediaFootnotes = { refresh: refreshAll };
 

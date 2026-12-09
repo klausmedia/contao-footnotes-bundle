@@ -16,6 +16,19 @@ namespace PHPUnit\Framework {
     }
 }
 
+// Stand-ins for the vendor code used by the tested classes
+namespace Symfony\Contracts\Service {
+    if (!interface_exists(ResetInterface::class)) {
+        interface ResetInterface { public function reset(); }
+    }
+}
+
+namespace Contao\CoreBundle\Framework {
+    if (!class_exists(ContaoFramework::class)) {
+        class ContaoFramework {}
+    }
+}
+
 namespace {
     require __DIR__.'/bootstrap.php';
 

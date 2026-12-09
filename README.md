@@ -32,7 +32,7 @@ The database update creates the following:
 
 ## Inserting footnotes
 
-The rich text editor of text elements gets a footnote button at the end of its toolbar. It opens a dialog with two tabs:
+The rich text editor of text elements (and of other content elements, see below) gets a footnote button at the end of its toolbar. It opens a dialog with two tabs:
 
 - **New**: write the footnote text. It is inserted at the cursor position.
 - **Reuse**: choose a footnote that already exists on the page or news item (with continuous numbering: in the group). It keeps its number.
@@ -47,6 +47,29 @@ The rich text editor of text elements gets a footnote button at the end of its t
 Double-click a footnote in the text to edit it. A footnote cannot be overwritten in the text, only deleted as a whole.
 
 The bundle does not replace the editor template. The button is added to the editor at runtime, so customized `be_tinyMCE` templates keep their own buttons and settings. This works with TinyMCE (Contao 5.7) and HugeRTE (Contao 6).
+
+## Footnotes in other fields
+
+Not only the text field: every rich text field of a content element gets the footnote button, also in elements of other extensions and in [Rocksolid Custom Elements](https://github.com/madeyourday/contao-rocksolid-custom-elements), including the fields inside a field of the type `list` (`'inputType' => 'list'`, repeatable groups of fields). No configuration is needed. Within an element the footnotes are numbered in the order of the fields in the edit form (for custom elements: the order in their configuration), and several editors in one element continue each other's numbers while editing. The numbers must be the same on all pages, in back links and in the back end, so they cannot depend on the template, which is only evaluated when the element is displayed. If a template outputs the fields in a different order, arrange the fields in the configuration in the order of the template.
+
+To switch the button off for a field, set `footnotes` to `false`. In the configuration of a custom element (`templates/rsce_*_config.php`):
+
+```php
+'fields' => [
+    'text' => [
+        'inputType' => 'textarea',
+        'eval' => ['rte' => 'tinyMCE', 'footnotes' => false],
+    ],
+],
+```
+
+For the field of another extension, in `contao/dca/tl_content.php` of your application:
+
+```php
+$GLOBALS['TL_DCA']['tl_content']['fields']['field_name']['eval']['footnotes'] = false;
+```
+
+The template must output the field as HTML. If it removes the tags (e.g. with `striptags`) or uses the value in an attribute, an asterisk appears instead of the number. Switch the footnotes off for such fields.
 
 ## Numbering
 
@@ -93,10 +116,25 @@ Manual  [x] Continuous footnote numbering
 
 The module shows the footnotes in the site structure:
 
-- Each page lists the footnotes used on it with their number. A footnote that is used on several pages appears under each of them, with “also on: …”. Groups with continuous numbering are marked.
+- Each page lists the footnotes used on it with their number. A footnote that is used on several pages appears under each of them, with “also on: …”.
+- Groups with continuous numbering are marked. The mark opens the footnote settings of the page.
 - News items are listed by archive. Footnotes no longer in use are marked as “not used” or listed under “Orphaned”.
-- The tree can be expanded and collapsed (the state is remembered in the browser) and filtered by text in the right column.
-- A button next to each footnote opens the element list of the article, news item or nested element in which it is used.
+- The tree can be expanded and collapsed, also all at once with **Expand/collapse all**. The state is remembered in the browser.
+- Next to the pencil (edit the footnote text), each footnote has two buttons:
+  - **Edit element** opens the content element with the reference, if the footnote is used in exactly one element of the page. The tooltip shows the element type.
+  - **Element list** opens the element list of the article, news item or nested element in which the footnote is used.
+
+**Search and filter** in the right column (the filter button on narrow screens):
+
+| Input | Shows |
+|---|---|
+| `Imprint` | footnotes whose text contains the word, and all footnotes below a page, archive or news item with this title |
+| `#3` or `[3]` | footnote number 3 on all pages |
+| `#3-7` or `[3 – 7]` | numbers 3 to 7; `#10-` from 10, `#-5` up to 5 |
+| `#1 #4-5` | several numbers, one of them has to match |
+| `Imprint #2-4` | combined: numbers 2 to 4 below the page “Imprint” |
+
+Every word has to match. **Unused only** shows only footnotes that are not used in any text, also combined with the search.
 
 ![Backend module Content → Footnotes](docs/images/backend-module.png)
 
@@ -138,8 +176,8 @@ The footnote text is stored in `tl_footnotes` (`ptable` = `tl_page` or `tl_news`
 
 ## Limitations
 
-- Footnotes are supported in the text field of content elements. Other rich text fields, e.g. of custom elements, are not supported.
-- If the type of an element is changed, e.g. from “Text” to “Headline”, Contao keeps the old text but no longer displays it. Its footnotes no longer count.
+- Footnotes are supported in the rich text fields of content elements, not in other tables (e.g. the teaser of a news item).
+- If the type of an element is changed, e.g. from “Text” to “Headline”, Contao keeps the old text but no longer displays it. Its footnotes no longer count. The same applies to the data of a former custom element.
 - Footnotes in elements that are displayed on another page with “Include content element” are numbered according to their original page.
 - A reference always jumps to the footnote list of its own page. Every page with footnotes therefore needs a footnote list, either as a content element or in the page layout.
 

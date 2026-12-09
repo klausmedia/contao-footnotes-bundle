@@ -13,6 +13,8 @@ final class ScopeElement
      * @param string $type          content element type
      * @param string $container     article or news item the element belongs to, e.g. "tl_article.120"
      * @param string $parent        direct parent: the container or, for nested elements, e.g. "tl_content.443"
+     * @param array<string, string> $sources raw values with placeholders per column (see FootnoteFields), $text
+     *                                       is their combined HTML; empty: only the column "text"
      */
     public function __construct(
         public readonly int $id,
@@ -23,6 +25,7 @@ final class ScopeElement
         public readonly string $type = '',
         public readonly string $container = '',
         public readonly string $parent = '',
+        public readonly array $sources = [],
     ) {
     }
 
@@ -31,6 +34,14 @@ final class ScopeElement
      */
     public function hidden(): self
     {
-        return new self($this->id, $this->text, false, false, $this->unit, $this->type, $this->container, $this->parent);
+        return new self($this->id, $this->text, false, false, $this->unit, $this->type, $this->container, $this->parent, $this->sources);
+    }
+
+    /**
+     * @return array<string, string> column => raw value
+     */
+    public function sources(): array
+    {
+        return $this->sources ?: ('' === $this->text ? [] : ['text' => $this->text]);
     }
 }

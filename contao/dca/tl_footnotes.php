@@ -38,7 +38,14 @@ $GLOBALS['TL_DCA']['tl_footnotes'] = [
                 'icon' => 'delete.svg',
             ],
         ],
-        'operations' => ['edit', 'delete', 'show'],
+        // editElement and elementList depend on the page the footnote is shown on (FootnoteOperationsCallback)
+        'operations' => [
+            'edit',
+            'editElement' => ['icon' => 'editor.svg', 'primary' => true],
+            'elementList' => ['icon' => 'children.svg', 'primary' => true],
+            'delete',
+            'show',
+        ],
     ],
     'palettes' => [
         'default' => '{footnote_legend},content',

@@ -55,6 +55,11 @@ namespace Doctrine\DBAL {
 
         public function __construct(public array $t) {}
 
+        public function quoteIdentifier(string $identifier): string
+        {
+            return '`'.$identifier.'`';
+        }
+
         public function fetchAssociative(string $sql, array $p = [], array $types = []): array|false
         {
             return $this->fetchAllAssociative($sql, $p)[0] ?? false;
@@ -80,8 +85,14 @@ namespace Doctrine\DBAL {
                 $sql === 'SELECT pid FROM tl_article WHERE id = ?' => $cols($where('tl_article', fn ($r) => $r['id'] == $p[0]), ['pid']),
                 $sql === 'SELECT id, pid, published, start, stop FROM tl_article WHERE pid IN (?) ORDER BY pid, sorting' => $cols($sorted($where('tl_article', fn ($r) => in_array($r['pid'], $p[0]))), ['id', 'pid', 'published', 'start', 'stop']),
                 $sql === 'SELECT id, published, start, stop FROM tl_news WHERE id IN (?)' => $cols($where('tl_news', fn ($r) => in_array($r['id'], $p[0])), ['id', 'published', 'start', 'stop']),
-                str_starts_with($sql, 'SELECT id, pid, ptable, type, sorting, invisible, start, stop, CASE WHEN text LIKE') => array_map(
-                    fn ($r) => ['text' => str_contains($r['text'], 'footnote-link') ? $r['text'] : null] + array_intersect_key($r, array_flip(['id', 'pid', 'ptable', 'type', 'sorting', 'invisible', 'start', 'stop'])),
+                str_starts_with($sql, 'SELECT id, pid, ptable, type, sorting, invisible, start, stop, CASE WHEN `text` LIKE') => array_map(
+                    function ($r) use ($sql) {
+                        // Columns with placeholders only: CASE WHEN `col` LIKE '%footnote-link%' THEN `col` ELSE NULL END AS `col`
+                        preg_match_all('/ AS `(\w+)`/', $sql, $m);
+                        $values = [];
+                        foreach ($m[1] as $c) { $values[$c] = str_contains((string) ($r[$c] ?? ''), 'footnote-link') ? $r[$c] : null; }
+                        return $values + array_intersect_key($r, array_flip(['id', 'pid', 'ptable', 'type', 'sorting', 'invisible', 'start', 'stop']));
+                    },
                     $sorted($where('tl_content', fn ($r) => $r['ptable'] === $p[0] && in_array($r['pid'], $p[1]))),
                 ),
                 $sql === 'SELECT id, pid, sorting, title, published, start, stop, fn_continuous FROM tl_page WHERE id = ?' => $cols($where('tl_page', fn ($r) => $r['id'] == $p[0]), $pageCols),
@@ -166,7 +177,7 @@ namespace {
     use KlausMedia\ContaoFootnotesBundle\Footnote\RenderedUnits;
     use KlausMedia\ContaoFootnotesBundle\Footnote\Scope;
     use KlausMedia\ContaoFootnotesBundle\Footnote\ScopeResolver;
-    use KlausMedia\ContaoFootnotesBundle\Footnote\TextElementTypes;
+    use KlausMedia\ContaoFootnotesBundle\Footnote\FootnoteFields;
     use Symfony\Component\HttpFoundation\Request;
     use Symfony\Component\HttpFoundation\RequestStack;
     use Symfony\Contracts\Translation\TranslatorInterface;
@@ -242,12 +253,35 @@ namespace {
 
     $tokenChecker = new TokenChecker();
     $invalidator = new CacheInvalidator();
-    // Stand-in for the palettes of tl_content: only these types have the "text" field
-    $textTypes = new class() extends TextElementTypes {
-        public function __construct() {}
-        public function hasText(string $type): bool { return \in_array($type, ['text', 'accordion'], true); }
+    // Stand-in for the DCA of tl_content: rich text fields and palettes (a headline has no "text" field)
+    $fields = new class() extends FootnoteFields {
+        protected function loadDca(): array
+        {
+            $rte = ['rte' => 'tinyMCE'];
+
+            return [
+                'fields' => [
+                    'type' => ['sql' => 'varchar(64)'],
+                    'text' => ['sql' => 'mediumtext NULL', 'eval' => $rte],
+                    'teaser_text' => ['sql' => 'text NULL', 'eval' => $rte],
+                    'plain_note' => ['sql' => 'text NULL', 'eval' => []],
+                    'disabled_text' => ['sql' => 'text NULL', 'eval' => $rte + ['footnotes' => false]],
+                    'virtual_text' => ['eval' => $rte],
+                    'rsce_data' => ['sql' => 'mediumblob NULL'],
+                ],
+                'palettes' => [
+                    'text' => '{type_legend},type,headline;{text_legend},text',
+                    'accordion' => '{type_legend},type;{text_legend},text',
+                    'headline' => '{type_legend},type,headline',
+                    'teaser' => '{type_legend},type;{teaser_legend},teaser_text,plain_note,disabled_text;{text_legend:hide},text',
+                    'footnote_list' => '{type_legend},type,headline',
+                    'module' => '{type_legend},type,module',
+                ],
+                'subpalettes' => [],
+            ];
+        }
     };
-    $resolver = new ScopeResolver($db, $tokenChecker, $textTypes);
+    $resolver = new ScopeResolver($db, $tokenChecker, $fields);
     $repository = new FootnoteRepository($db, $invalidator);
     $pageTree = new PageTree($db, $tokenChecker);
     $manager = new FootnoteManager($resolver, $repository, $pageTree);
@@ -479,7 +513,21 @@ namespace {
     $check('links: only the places on this page', [120], array_column($find($overview['pages'], 'p12')['footnotes'][0]['links'], 'id'));
     $check('links: news item', [['table' => 'tl_news', 'id' => 5, 'root' => 'tl_news', 'title' => 'News 5', 'type' => '']], $find($overview['news'], 'n5')['footnotes'][0]['links']);
     $check('links: none for unused and orphaned footnotes', [[], []], [$find($overview['pages'], 'p10')['unused'][0]['links'], $overview['orphans'][0]['links']]);
+    $check('element: the only element of the page with the footnote (direct, nested, news)', [1100, 1203, 5000], [$find($overview['pages'], 'p11')['footnotes'][0]['element'], $find($overview['pages'], 'p12')['footnotes'][2]['element'], $find($overview['news'], 'n5')['footnotes'][0]['element']]);
+    $check('element: used twice in the same element', 2000, $find($overview['pages'], 'p20')['footnotes'][0]['element']);
+    $check('element: only the elements of this page (also used on another page)', [1100, 1300], [$find($overview['pages'], 'p11')['footnotes'][0]['element'], $find($overview['pages'], 'p13')['footnotes'][0]['element']]);
+    $check('element: none for unused and orphaned footnotes', [null, null], [$find($overview['pages'], 'p10')['unused'][0]['element'], $overview['orphans'][0]['element']]);
     file_put_contents(fn_test_tmp('overview-data.json'), json_encode($overview, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+
+    // A second element with the same footnote on the page: no direct editor, only the element list
+    $db->t['tl_content'][] = $ce(2002, 200, 'tl_article', 3, 'Impressum 2'.$ph(':g'));
+    $manager->reset();
+    $maintenance->reset();
+    $overview2 = (new FootnoteOverview($db, $manager, $maintenance, $pageTree))->build();
+    $check('element: none if used in two elements of the page', [null, [200]], [$find($overview2['pages'], 'p20')['footnotes'][0]['element'], array_column($find($overview2['pages'], 'p20')['footnotes'][0]['links'], 'id')]);
+    array_pop($db->t['tl_content']);
+    $manager->reset();
+    $maintenance->reset();
 
     // --- Switching on a group for the whole website -----------------------------------------------
     $db->t['tl_page'][0]['fn_continuous'] = '1';
@@ -528,6 +576,62 @@ namespace {
     $resolver->reset();
     $pageTree->reset();
     $check('preview counts hidden elements and unpublished pages', [':intro' => 1, ':a' => 2, ':c' => 3, ':x' => 4, ':d' => 5, ':e' => 6], $manager->numbers($manager->group($p(12))));
+
+    // --- Other rich text fields and Rocksolid Custom Elements ----------------------------------------
+    $tokenChecker->preview = false;
+    $maintenance->reset();
+    $elementVersions->calls = [];
+    $rsceData = fn (array $data) => json_encode($data);
+    $db->t['tl_news'][] = ['id' => 6, 'published' => '1', 'start' => '', 'stop' => ''];
+    array_push($db->t['tl_content'],
+        $ce(6000, 6, 'tl_news', 1, '', '', 'rsce_box') + ['rsce_data' => $rsceData(['title' => 'Box', 'text' => '<p>A'.$ph(':r1').'</p>', 'items' => [['text' => $ph(':r2', ':r1')], ['text' => $ph(':r3')]]])],
+        $ce(6001, 6, 'tl_news', 2, 'T'.$ph(':t1'), '', 'teaser') + ['teaser_text' => $ph(':r3', ':t2'), 'disabled_text' => $ph(':zz'), 'plain_note' => $ph(':zz')],
+        // Former custom element: its data remains, but is no longer output
+        $ce(6002, 6, 'tl_news', 3, 'Text'.$ph(':t3')) + ['rsce_data' => $rsceData(['text' => $ph(':old')])],
+    );
+    foreach ([':r1', ':r2', ':r3', ':t1', ':t2', ':t3', ':zz', ':old'] as $i => $alias) {
+        $db->t['tl_footnotes'][] = $fn(30 + $i, 'tl_news', 6, $alias);
+    }
+    $news6 = new Scope('tl_news', 6);
+    $check('columns: "text" and other rich text fields with a database column', ['text', 'teaser_text'], $fields->columns());
+    $check(
+        'numbers: JSON of a custom element (lists included), then the fields in the order of the form; disabled, plain and former fields skipped',
+        [':r1' => 1, ':r2' => 2, ':r3' => 3, ':t2' => 4, ':t1' => 5, ':t3' => 6],
+        $manager->numbers($manager->group($news6), $news6),
+    );
+    $check('editor state of the second element counts all fields of the first', 4, $manager->editorState($manager->group($news6), $news6, 6001)['start']);
+    $check('placeholders of :r1 removed from the JSON', 1, $maintenance->removePlaceholders($news6, ':r1'));
+    $check('JSON without :r1, other values unchanged', ['title' => 'Box', 'text' => '<p>A</p>', 'items' => [['text' => $ph(':r2').' '], ['text' => $ph(':r3')]]], json_decode($db->t['tl_content'][count($db->t['tl_content']) - 3]['rsce_data'], true));
+    $check('placeholders of :r3 removed from the JSON and the other field', 2, $maintenance->removePlaceholders($news6, ':r3'));
+    $check('other field without :r3, "text" unchanged', [$ph(':t2'), 'T'.$ph(':t1')], [trim($db->t['tl_content'][count($db->t['tl_content']) - 2]['teaser_text']), $db->t['tl_content'][count($db->t['tl_content']) - 2]['text']]);
+    $check('versions of the changed elements', [6000, 6000, 6000, 6000, 6001, 6001], array_column($elementVersions->calls, 1));
+    $check('former custom element: its data is not changed', $rsceData(['text' => $ph(':old')]), $db->t['tl_content'][count($db->t['tl_content']) - 1]['rsce_data']);
+    $check('removed JSON list keeps the RSCE format of an empty object', '{}', FootnoteFields::removeAlias('rsce_data', '[]', ':x'));
+
+    // --- Editor of other fields --------------------------------------------------------------------
+    $rsceMarker = (new EditorMarkerCallback($editorConfig))->forField(new DataContainer(6001, 'rsce_field_items__0__text'), 'rsce_field_items__0__text');
+    $check('editor marker of a field in a list of a custom element', true, str_contains($rsceMarker, 'data-footnotes-for="ctrl_rsce_field_items__0__text"'));
+    $rsceConfig = json_decode(html_entity_decode(preg_replace('~^.*data-footnotes-config="([^"]+)".*$~', '$1', $rsceMarker), ENT_QUOTES), true);
+    $check('editor marker: element ID for chaining the editors, news item as storage', [6001, 'tl_news', 6], [$rsceConfig['footnotes_element'] ?? null, $rsceConfig['footnotes_ptable'] ?? null, $rsceConfig['footnotes_pid'] ?? null]);
+    $numbered = (new EditorMarkerCallback($editorConfig))->forField(new DataContainer(6001, 'note_2'), 'note_2');
+    $check('editor marker: a field name ending in a number is not taken for "edit multiple"', true, str_contains($numbered, htmlspecialchars('"footnotes_element":6001', ENT_QUOTES)));
+
+    $GLOBALS['TL_DCA']['tl_content']['fields'] = [
+        'text' => ['eval' => ['rte' => 'tinyMCE']],
+        'rsce_field_box' => ['eval' => ['rte' => 'tinyMCE'], 'save_callback' => [fn ($v) => '']],
+        'rsce_field_off' => ['eval' => ['rte' => 'tinyMCE', 'footnotes' => false]],
+        'rsce_field_title' => ['inputType' => 'text'],
+    ];
+    $fieldsCallback = new \KlausMedia\ContaoFootnotesBundle\EventListener\DataContainer\FootnoteFieldsCallback(new EditorMarkerCallback($editorConfig));
+    $fieldsCallback();
+    $fieldsCallback();
+    $dca = $GLOBALS['TL_DCA']['tl_content']['fields'];
+    $check('fields callback: marker and save callback for other rich text fields only, once', [1, 2, 0, 0, 0], [count($dca['rsce_field_box']['xlabel'] ?? []), count($dca['rsce_field_box']['save_callback'] ?? []), count($dca['rsce_field_off']['xlabel'] ?? []), count($dca['rsce_field_title']['xlabel'] ?? []), count($dca['text']['xlabel'] ?? [])]);
+    $check('fields callback: placeholders normalized before the save callback of RSCE', $ph(':n'), $dca['rsce_field_box']['save_callback'][0]('<span class="footnote-link" data-footnote-alias=":n" contenteditable="false">3</span>'));
+    $check('fields callback: marker of the field', true, str_contains($dca['rsce_field_box']['xlabel'][0](new DataContainer(6001, 'rsce_field_box')), 'data-footnotes-for="ctrl_rsce_field_box"'));
+    $GLOBALS['TL_DCA']['tl_content']['fields']['text']['eval']['footnotes'] = false;
+    $check('"text" can be disabled as well', '', (new EditorMarkerCallback($editorConfig))(new DataContainer(1300)));
+    unset($GLOBALS['TL_DCA']);
 
     exit($fail ? 1 : 0);
 }

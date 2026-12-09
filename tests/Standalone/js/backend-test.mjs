@@ -66,15 +66,17 @@ globalThis.Node = { TEXT_NODE: 3 };
 globalThis.CSS = { escape: (s) => s };
 // The editor library is loaded before the script; AddEditor handlers are collected here
 const editorHandlers = {};
-globalThis.window = { tinymce: { on: (name, fn) => { editorHandlers[name] = fn; } } };
+globalThis.window = { tinymce: { on: (name, fn) => { editorHandlers[name] = fn; } }, location: { hash: '' } };
 
 // Configuration elements next to the fields (EditorMarkerCallback), by textarea ID
 const markers = {};
 const docListeners = {};
+// Fieldsets of an edit form, by ID (link from the badge of the backend module to the page settings)
+const fieldsets = {};
 globalThis.document = {
     readyState: 'complete',
     currentScript: { src: 'https://example.org/bundles/x/js/backend-footnotes.js?v=1&numbers=%2Fcontao%2Ffootnotes%2Fnumbers' },
-    getElementById: () => ({ id: 'main' }),
+    getElementById: (id) => fieldsets[id] ?? (id === 'main' ? { id: 'main' } : null),
     body: {},
     querySelector: (selector) => {
         const id = selector.match(/^\[data-footnotes-for="(.+)"\]$/)?.[1];
@@ -95,7 +97,7 @@ globalThis.document = {
         const m = selector.match(/\[data-fn-scope="([^"]+)"\]/);
         return m ? sups.filter((s) => s.dataset.fnScope === m[1]) : sups;
     },
-    addEventListener: (t, fn) => { docListeners[t] = fn; },
+    addEventListener: (t, fn) => { (docListeners[t] ??= []).push(fn); },
 };
 
 const requests = [];
@@ -192,6 +194,31 @@ assert.equal(box11.classList.adds, 1, 'second check without new numbers does not
 assert.equal(lists[447].replaced, 1, 'list not replaced again with the same content');
 assert.ok(!box11.classList.set.has('footnote-flash-element'), 'class removed by the fallback timer');
 console.log('OK   no animation without a change, class removed afterwards');
+
+// Badge of the backend module: the collapsed footnote legend of the page settings is opened and scrolled to
+const legend = {
+    events: [],
+    scrolled: 0,
+    classList: classList(),
+    dispatchEvent(event) { this.events.push(event.type); },
+    scrollIntoView() { this.scrolled++; },
+};
+legend.classList.add('collapsed');
+fieldsets.pal_footnote_legend = legend;
+globalThis.CustomEvent = class { constructor(type) { this.type = type; } };
+
+docListeners['turbo:load'].forEach((fn) => fn());
+await sleep(10);
+assert.equal(legend.scrolled, 0, 'nothing without the hash');
+
+window.location.hash = '#pal_footnote_legend';
+docListeners['turbo:load'].forEach((fn) => fn());
+await sleep(10);
+assert.deepEqual(legend.events, ['contao--jump-targets:scrollto'], 'opened like by the jump targets');
+assert.equal(legend.classList.set.has('collapsed'), false, 'not collapsed');
+assert.equal(legend.scrolled, 1, 'scrolled into view');
+window.location.hash = '';
+console.log('OK   footnote legend of the page settings opened from the badge link');
 
 // Script loaded twice (Turbo) does not initialise again
 new Function(readFileSync(scriptFile, 'utf8'))();

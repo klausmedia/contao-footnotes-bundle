@@ -48,6 +48,7 @@ $data = json_decode(file_get_contents($dataFile), true);
 $decorate = static function (array $nodes) use (&$decorate): array {
     foreach ($nodes as &$node) {
         $node['icon'] = '<img src="'.$node['kind'].'.svg">';
+        $node['settingsHref'] = 'page' === $node['kind'] && $node['group'] ? '/contao?do=page&amp;act=edit&amp;id='.$node['page']['id'].'#pal_footnote_legend' : null;
 
         foreach (['footnotes', 'unused'] as $key) {
             foreach ($node[$key] as &$entry) {
@@ -102,8 +103,14 @@ $check('section title', str_contains($html, 'tl_footnotes.ptables.tl_news@contao
 $check('orphans title', str_contains($html, 'tl_footnotes.orphans@contao_tl_footnotes'));
 $check('operations', str_contains($html, 'ops 8') && str_contains($html, 'data-contao--operations-menu-record-id-value="8"'));
 $check('filter text escaped/lowercase', str_contains($html, 'data-fn-text="text :intro"'));
-$check('element list link, href not double-encoded', str_contains($html, 'href="/contao?do=article&amp;table=tl_content&amp;id=120" class="fn-goto" title="tl_footnotes.goToElements[Artikel 120]@contao_tl_footnotes"'));
-$check('single link without text label', !str_contains($html, '<span>Artikel 120</span>'));
+$check('node title for the filter (lower case)', str_contains($html, 'data-fn-node="p20" data-fn-title="impressum"') && str_contains($html, 'data-fn-title="kapitel 1"'));
+$check('translated node title for the filter', str_contains($html, 'data-fn-title="tl_footnotes.orphans@contao_tl_footnotes"'));
+$check('number for the filter', str_contains($html, 'data-fn-number="5"') && str_contains($html, 'data-fn-number=""'));
+$check('unused marked (unused and orphans only, not entries without number)', 2 === substr_count($html, ' data-fn-unused') && str_contains($html, 'data-fn-text="text :unused" data-fn-number="" data-fn-unused') && !str_contains($html, 'data-fn-text="text :x" data-fn-number="" data-fn-unused'));
+$check('unused only checkbox', str_contains($html, '<input type="checkbox" id="fn_filter_unused" class="tl_checkbox" data-fn-filter-unused>') && str_contains($html, 'tl_footnotes.unusedOnly@'));
+$check('links and editor only in the operations (FootnoteOperationsCallback)', !str_contains($html, 'fn-goto') && !str_contains($html, 'fn-edit-element') && str_contains($html, 'ops 8'));
+$check('badge links to the footnote settings of the group root', str_contains($html, '<a href="/contao?do=page&amp;act=edit&amp;id=10#pal_footnote_legend" class="fn-badge" title="tl_footnotes.groupSettings@contao_tl_footnotes">tl_footnotes.continuousGroup[5]@contao_tl_footnotes</a>'));
+$check('search hint', str_contains($html, 'placeholder="tl_footnotes.searchHint@"') && str_contains($html, 'title="tl_footnotes.searchHint@"'));
 $check('Contao structure: filter column and content', str_contains($html, 'class="tl_show_all fn-overview"') && str_contains($html, 'id="tl_content_filter" class="tl_form content-filter"') && strpos($html, 'content-filter') < strpos($html, 'class="content-inner"') && strpos($html, 'class="content-inner"') < strpos($html, 'id="tl_buttons"'));
 $check('search fieldset like Contao', str_contains($html, '<fieldset class="tl_search tl_subpanel">') && str_contains($html, 'MSC.keyword@contao_default'));
 $check('empty: no filter form, no element count', !str_contains($empty, 'tl_content_filter') && !str_contains($empty, 'contao--element-count'));

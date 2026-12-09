@@ -93,15 +93,31 @@ sup.fn-reference[data-fn-scope] {
     background: var(--contao, #f47c00);
 }
 
+/* Link to the footnote settings of the page: stays white (Contao colors links in the tree on hover), the background
+   gets slightly darker instead */
+.tl_listing .tl_left a.fn-badge,
+.tl_listing .tl_left a.fn-badge:hover,
+.tl_listing .tl_left a.fn-badge:focus-visible {
+    color: #fff;
+    text-decoration: none;
+}
+
+.tl_listing .tl_left a.fn-badge:hover,
+.tl_listing .tl_left a.fn-badge:focus-visible {
+    /* Only the background, the text stays white */
+    background: color-mix(in srgb, var(--contao, #f47c00) 85%, #000);
+}
+
+/* Contao's variables, they change in the dark mode */
 .fn-count {
-    color: var(--text-light, #666);
-    background: var(--hover-row, #f0f0f0);
+    color: var(--text, #222);
+    background: var(--panel-bg, #f3f3f5);
 }
 
 .fn-number {
     min-width: 2.2em;
     font-variant-numeric: tabular-nums;
-    color: var(--text-light, #666);
+    color: var(--gray, #747476);
 }
 
 /* Number on the left, text and hints below each other next to it */
@@ -118,7 +134,7 @@ sup.fn-reference[data-fn-scope] {
 .fn-meta {
     margin-top: 2px;
     font-size: .75rem;
-    color: var(--text-light, #666);
+    color: var(--gray, #747476);
 }
 
 .fn-overview .tl_right {

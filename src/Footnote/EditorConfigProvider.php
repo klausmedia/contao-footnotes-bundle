@@ -36,13 +36,15 @@ class EditorConfigProvider
     }
 
     /**
-     * @param string $selector ID of the textarea, e.g. "ctrl_text" or "ctrl_text_12" in "edit multiple" mode
+     * @param string      $selector ID of the textarea, e.g. "ctrl_text" or "ctrl_text_12" in "edit multiple" mode
+     * @param string|null $field    name of the field; if the selector is "ctrl_" plus the field name, the element
+     *                              ID is not taken from the selector (a field may be called e.g. "text_2")
      *
      * @return array<string, mixed>
      */
-    public function getOptions(string $selector, int $fallbackElementId): array
+    public function getOptions(string $selector, int $fallbackElementId, ?string $field = null): array
     {
-        $elementId = preg_match('/_(\d+)$/', $selector, $match) ? (int) $match[1] : $fallbackElementId;
+        $elementId = 'ctrl_'.$field !== $selector && preg_match('/_(\d+)$/', $selector, $match) ? (int) $match[1] : $fallbackElementId;
         $unit = $elementId > 0 ? $this->scopeResolver->forContentElementId($elementId) : null;
         $group = $unit ? $this->manager->group($unit) : null;
 
@@ -54,6 +56,8 @@ class EditorConfigProvider
             'footnotes_start' => 1,
             'footnotes_known' => new \stdClass(),
             'footnotes_parent_hidden' => false,
+            // Several editors of the same element continue the numbering of each other
+            'footnotes_element' => null !== $group ? $elementId : 0,
             'footnotes_plugin_url' => $this->asset('js/tinymce-footnotes.js'),
             'footnotes_api_url' => $this->urlGenerator->generate('klausmedia_footnotes_api'),
             'footnotes_request_token' => $this->csrfTokenManager->getToken($this->csrfTokenName)->getValue(),

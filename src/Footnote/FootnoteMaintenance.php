@@ -117,14 +117,25 @@ class FootnoteMaintenance implements ResetInterface
                 continue;
             }
 
+            $data = [];
+
+            // "text", other rich text fields and the JSON of Rocksolid Custom Elements
+            foreach ($element->sources() as $column => $value) {
+                $cleaned = FootnoteFields::removeAlias($column, $value, $alias);
+
+                if ($cleaned !== $value) {
+                    $data[$column] = $cleaned;
+                }
+            }
+
+            if (!$data) {
+                continue;
+            }
+
             // Versions before and after, so that the text with the placeholder can be restored
             $this->elementVersions?->before($element->id, $element->container);
 
-            $this->db->update(
-                'tl_content',
-                ['text' => FootnoteParser::removeAlias($element->text, $alias), 'tstamp' => time()],
-                ['id' => $element->id],
-            );
+            $this->db->update('tl_content', $data + ['tstamp' => time()], ['id' => $element->id]);
 
             $this->elementVersions?->after($element->id, $element->container);
 

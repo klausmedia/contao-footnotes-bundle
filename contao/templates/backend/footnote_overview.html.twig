@@ -13,7 +13,14 @@
                     <fieldset class="tl_search tl_subpanel">
                         <legend>{{ 'MSC.search'|trans({}, 'contao_default') }}</legend>
                         <label for="fn_filter_term">{{ 'MSC.keyword'|trans({}, 'contao_default') }}</label>
-                        <input type="search" id="fn_filter_term" class="tl_text" autocomplete="off" data-fn-filter>
+                        <input type="search" id="fn_filter_term" class="tl_text" autocomplete="off" placeholder="{{ 'tl_footnotes.searchHint'|trans }}" title="{{ 'tl_footnotes.searchHint'|trans }}" data-fn-filter>
+                    </fieldset>
+                    <fieldset class="tl_filter tl_subpanel">
+                        <legend>{{ 'MSC.filter'|trans({}, 'contao_default') }}</legend>
+                        <div class="fn-filter-unused">
+                            <input type="checkbox" id="fn_filter_unused" class="tl_checkbox" data-fn-filter-unused>
+                            <label for="fn_filter_unused">{{ 'tl_footnotes.unusedOnly'|trans }}</label>
+                        </div>
                     </fieldset>
                 </div>
             </div>
@@ -51,15 +58,23 @@
 {% macro node(node, level) %}
     {% import _self as overview %}
     {% set has_children = node.children|length or node.footnotes|length or node.unused|length %}
-    <li class="tl_folder cf fn-node" data-fn-node="{{ node.key }}"{% if node.open %} data-fn-open{% endif %}>
+    {% set title = node.titleKey is defined ? node.titleKey|trans({}, 'contao_tl_footnotes') : node.title %}
+    {# data-fn-title: the filter also finds the footnotes below a matching page, archive or news item #}
+    <li class="tl_folder cf fn-node" data-fn-node="{{ node.key }}" data-fn-title="{{ title|lower }}"{% if node.open %} data-fn-open{% endif %}>
         <div class="tl_left with-offset" style="--level: {{ level + (has_children ? 0 : 1) }}">
             {% if has_children %}
                 <a href="#" class="foldable" data-fn-toggle aria-expanded="false">{{ backend_icon('chevron-right.svg', 'MSC.expandNode'|trans({}, 'contao_default')) }}</a>
             {% endif %}
             {{ node.icon|default|raw }}
-            <span class="fn-node__title">{{ node.titleKey is defined ? node.titleKey|trans({}, 'contao_tl_footnotes') : node.title }}</span>
+            <span class="fn-node__title">{{ title }}</span>
             {% if node.group %}
-                <span class="fn-badge">{{ 'tl_footnotes.continuousGroup'|trans([node.group], 'contao_tl_footnotes') }}</span>
+                {% set badge = 'tl_footnotes.continuousGroup'|trans([node.group], 'contao_tl_footnotes') %}
+                {% if node.settingsHref|default %}
+                    {# href comes from Backend::addToUrl() and is already encoded #}
+                    <a href="{{ node.settingsHref|raw }}" class="fn-badge" title="{{ 'tl_footnotes.groupSettings'|trans({}, 'contao_tl_footnotes') }}">{{ badge }}</a>
+                {% else %}
+                    <span class="fn-badge">{{ badge }}</span>
+                {% endif %}
             {% endif %}
             {% if node.total %}
                 <span class="fn-count">{{ 'tl_footnotes.count'|trans([node.total], 'contao_tl_footnotes') }}</span>
@@ -84,7 +99,7 @@
 {% endmacro %}
 
 {% macro entry(entry, level, unused) %}
-    <li class="tl_file hover-div cf fn-entry" data-fn-entry data-fn-text="{{ entry.text }}" data-controller="contao--operations-menu" data-action="contextmenu->contao--operations-menu#open" data-contao--operations-menu-record-id-value="{{ entry.id }}" data-contao--operations-menu-record-table-value="tl_footnotes" data-contao--operations-menu-primary-only-value="false">
+    <li class="tl_file hover-div cf fn-entry" data-fn-entry data-fn-text="{{ entry.text }}" data-fn-number="{{ entry.number }}"{% if unused or entry.scope is defined %} data-fn-unused{% endif %} data-controller="contao--operations-menu" data-action="contextmenu->contao--operations-menu#open" data-contao--operations-menu-record-id-value="{{ entry.id }}" data-contao--operations-menu-record-table-value="tl_footnotes" data-contao--operations-menu-primary-only-value="false">
         <div class="tl_left with-offset" style="--level: {{ level + 1 }}">
             <span class="fn-number">[{{ entry.number ?? '–' }}]</span>
             <div class="fn-text">
@@ -102,14 +117,7 @@
             </div>
         </div>
         <div class="tl_right">
-            {# href comes from Backend::addToUrl() and is already encoded #}
-            {% for link in entry.links %}
-                {% set title = 'tl_footnotes.goToElements'|trans([link.title], 'contao_tl_footnotes') %}
-                <a href="{{ link.href|raw }}" class="fn-goto" title="{{ title }}">
-                    {{- backend_icon('children.svg', title) -}}
-                    {% if entry.links|length > 1 %}<span>{{ link.title }}</span>{% endif -%}
-                </a>
-            {% endfor %}
+            {# Operations of Contao, including "open element" and "element list" (FootnoteOperationsCallback) #}
             {{ entry.operations|raw }}
         </div>
     </li>

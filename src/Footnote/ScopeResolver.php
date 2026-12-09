@@ -26,7 +26,7 @@ class ScopeResolver implements ResetInterface
         private readonly Connection $db,
         #[Autowire(service: 'contao.security.token_checker')]
         private readonly TokenChecker $tokenChecker,
-        private readonly ?TextElementTypes $textElementTypes = null,
+        private readonly ?FootnoteFields $fields = null,
     ) {
     }
 
@@ -161,6 +161,22 @@ class ScopeResolver implements ResetInterface
     {
         $children = [];
 
+        // The values are only needed if they contain a placeholder
+        $columns = $this->fields?->columns() ?? ['text'];
+
+        if ($this->fields?->hasRsceColumn()) {
+            $columns[] = FootnoteFields::RSCE_COLUMN;
+        }
+
+        $values = implode(', ', array_map(
+            function (string $column): string {
+                $quoted = $this->db->quoteIdentifier($column);
+
+                return "CASE WHEN $quoted LIKE '%footnote-link%' THEN $quoted ELSE NULL END AS $quoted";
+            },
+            $columns,
+        ));
+
         for ($depth = 0; $depth < self::MAX_DEPTH; ++$depth) {
             $next = [];
 
@@ -169,9 +185,8 @@ class ScopeResolver implements ResetInterface
                     continue;
                 }
 
-                // The text is only needed if it contains a placeholder
                 $rows = $this->db->fetchAllAssociative(
-                    "SELECT id, pid, ptable, type, sorting, invisible, start, stop, CASE WHEN text LIKE '%footnote-link%' THEN text ELSE NULL END AS text FROM tl_content WHERE ptable = ? AND pid IN (?) ORDER BY pid, sorting",
+                    "SELECT id, pid, ptable, type, sorting, invisible, start, stop, $values FROM tl_content WHERE ptable = ? AND pid IN (?) ORDER BY pid, sorting",
                     [$ptable, $ids],
                     [ParameterType::STRING, ArrayParameterType::INTEGER],
                 );
@@ -201,14 +216,10 @@ class ScopeResolver implements ResetInterface
         foreach ($children[$parentKey] ?? [] as $row) {
             $visible = $parentVisible && ($preview || (!$row['invisible'] && $this->isWithinPeriod($row)));
 
-            $text = (string) ($row['text'] ?? '');
+            // Values that remained after changing the type of the element are not output by Contao
+            $sources = $this->fields?->sources($row) ?? array_filter(['text' => (string) ($row['text'] ?? '')], FootnoteParser::containsPlaceholder(...));
 
-            // Text that remained after changing the type of the element is not output by Contao
-            if ('' !== $text && null !== $this->textElementTypes && !$this->textElementTypes->hasText((string) $row['type'])) {
-                $text = '';
-            }
-
-            $elements[] = new ScopeElement((int) $row['id'], $text, $visible, $parentVisible, $unit, (string) $row['type'], $container, $parentKey);
+            $elements[] = new ScopeElement((int) $row['id'], FootnoteFields::combinedText($sources), $visible, $parentVisible, $unit, (string) $row['type'], $container, $parentKey, $sources);
 
             $this->collect($children, 'tl_content.'.$row['id'], $visible, $preview, $unit, $container, $elements);
         }

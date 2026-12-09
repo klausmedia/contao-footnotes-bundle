@@ -13,9 +13,11 @@ use Doctrine\DBAL\Connection;
  * the news items by archive, and the footnotes whose records are no longer used at all.
  *
  * A node: {key, kind (page|archive|news|section), title, titleKey?, page?, group, open, total,
- * footnotes, unused, children}. An entry: {id, row, number, excerpt, text, alsoOn, links, scope?}, with links to
- * the element lists where the footnote is used: {table, id, title, type, root}. "table" is the direct parent
+ * footnotes, unused, children}. An entry: {id, row, number, excerpt, text, alsoOn, links, element, scope?}, with
+ * links to the element lists where the footnote is used: {table, id, title, type, root}. "table" is the direct parent
  * (tl_article, tl_news or tl_content for nested elements), "root" the article or news item (tl_article|tl_news).
+ * "element" is the ID of the content element if the footnote is used in exactly one element of the page or news
+ * item (it can then be edited directly), otherwise null; "elementType" its type.
  */
 class FootnoteOverview
 {
@@ -65,11 +67,13 @@ class FootnoteOverview
             $group = $this->manager->groupForStorage(Scope::fromKey($storageKey));
             $numbers = $this->manager->numbers($group);
             $places = [];
+            $elementIds = [];
 
             // All places, hidden elements included, so that every footnote in use appears somewhere
             foreach ($this->manager->elements($group) as $element) {
                 foreach (FootnoteParser::extractAliases($element->text) as $alias) {
                     $places[$alias][$element->unit][$element->parent ?: $element->container] = $element->container;
+                    $elementIds[$alias][$element->unit][$element->id] = $element->type;
                 }
             }
 
@@ -86,9 +90,13 @@ class FootnoteOverview
                     $others = array_values(array_filter($units, static fn (string $other): bool => $other !== $unit));
                     $parents += $places[$row['alias']][$unit];
 
+                    $ids = $elementIds[$row['alias']][$unit];
+
                     $entries[$unit][] = [
                         'alsoOn' => array_map(fn (string $other): string => $this->unitTitle(Scope::fromKey($other), $news), $others),
                         'links' => $places[$row['alias']][$unit],
+                        'element' => 1 === \count($ids) ? array_key_first($ids) : null,
+                        'elementType' => 1 === \count($ids) ? reset($ids) : null,
                     ] + $entry;
                 }
             }
@@ -254,6 +262,8 @@ class FootnoteOverview
             'text' => mb_strtolower($text),
             'alsoOn' => [],
             'links' => [],
+            'element' => null,
+            'elementType' => null,
         ];
     }
 

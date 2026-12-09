@@ -30,6 +30,7 @@
         footnotes_start: 1,
         footnotes_known: {},
         footnotes_parent_hidden: false,
+        footnotes_element: 0,
         footnotes_api_url: '',
         footnotes_request_token: '',
         footnotes_layout_css: '',
@@ -38,17 +39,56 @@
     };
 
     /**
+     * The marker of an editor (EditorMarkerCallback). Rocksolid Custom Elements does not rename custom attributes
+     * when list items are moved or duplicated, so the index of a list item ("__0__") may differ.
+     */
+    const findMarker = (id) => {
+        const exact = document.querySelector(`[data-footnotes-for="${CSS.escape(id)}"]`);
+
+        if (exact || !/__\d+__/.test(id)) {
+            return exact;
+        }
+
+        const normalize = (value) => value.replace(/__\d+__/g, '__n__');
+
+        return [...document.querySelectorAll('[data-footnotes-for]')].find((el) => normalize(el.getAttribute('data-footnotes-for')) === normalize(id)) || null;
+    };
+
+    /**
      * The configuration is output next to the field (EditorMarkerCallback), not in the editor template,
      * so that any editor template works.
      */
     const readConfig = (editor) => {
-        const marker = document.querySelector(`[data-footnotes-for="${CSS.escape(editor.id)}"]`);
+        const marker = findMarker(editor.id);
 
         try {
             return { ...DEFAULTS, ...JSON.parse(marker?.getAttribute('data-footnotes-config') || '{}') };
         } catch (e) {
             return { ...DEFAULTS };
         }
+    };
+
+    /**
+     * Editors per content element (several rich text fields, e.g. in Rocksolid Custom Elements): the numbering of
+     * an editor continues after the editors before it in the form.
+     */
+    const elementEditors = new Map();
+
+    const editorsOfElement = (element) => {
+        const editors = [...(elementEditors.get(element) || [])];
+        const textarea = (ed) => (typeof ed.getElement === 'function' ? ed.getElement() : null);
+
+        // Order of the form; without textareas the order of registration
+        return editors.sort((a, b) => {
+            const ta = textarea(a);
+            const tb = textarea(b);
+
+            if (!ta || !tb || ta === tb || typeof ta.compareDocumentPosition !== 'function') {
+                return 0;
+            }
+
+            return ta.compareDocumentPosition(tb) & 4 ? -1 : 1; // Node.DOCUMENT_POSITION_FOLLOWING
+        });
     };
 
     manager.PluginManager.add('footnotes', function (editor) {
@@ -105,10 +145,27 @@
             document.head.appendChild(link);
         }
 
-        function renumber() {
-            const known = opt('footnotes_known') || {};
+        const element = opt('footnotes_element') || 0;
+
+        function renumber(propagate = true) {
+            const known = { ...(opt('footnotes_known') || {}) };
             const numbers = {};
             let next = opt('footnotes_start') || 1;
+            const siblings = element ? editorsOfElement(element) : [];
+            const position = siblings.indexOf(editor);
+
+            // Footnotes of the editors before this one in the same element
+            if (elementVisible) {
+                siblings.slice(0, Math.max(position, 0)).forEach((other) => {
+                    (other.dom?.select(SELECTOR) || []).forEach((el) => {
+                        const alias = el.getAttribute('data-footnote-alias');
+
+                        if (alias && !(alias in known)) {
+                            known[alias] = next++;
+                        }
+                    });
+                });
+            }
 
             editor.dom.select(SELECTOR).forEach((el) => {
                 const alias = el.getAttribute('data-footnote-alias');
@@ -125,6 +182,21 @@
                     el.textContent = label;
                 }
             });
+
+            // The editors after this one continue its numbering
+            if (propagate && position >= 0) {
+                siblings.slice(position + 1).forEach((other) => other.footnotesRenumber?.(false));
+            }
+        }
+
+        if (element) {
+            if (!elementEditors.has(element)) {
+                elementEditors.set(element, new Set());
+            }
+
+            elementEditors.get(element).add(editor);
+            editor.footnotesRenumber = renumber;
+            editor.on('remove', () => elementEditors.get(element)?.delete(editor));
         }
 
         function insertPlaceholder(alias) {
@@ -352,7 +424,7 @@
             }
         });
 
-        editor.on('SetContent Change Undo Redo', () => setTimeout(renumber, 0));
+        editor.on('SetContent Change Undo Redo', () => setTimeout(() => renumber(), 0));
         editor.on('init', () => initVisibilityWatcher());
 
         /**

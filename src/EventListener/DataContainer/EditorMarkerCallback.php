@@ -22,10 +22,24 @@ class EditorMarkerCallback
     #[AsCallback(table: 'tl_content', target: 'fields.text.xlabel')]
     public function __invoke(DataContainer $dc): string
     {
-        // ID of the textarea, e.g. "ctrl_text" or "ctrl_text_12" in "edit multiple" mode
+        // Disabled with 'eval' => ['footnotes' => false]
+        if (false === ($GLOBALS['TL_DCA']['tl_content']['fields']['text']['eval']['footnotes'] ?? null)) {
+            return '';
+        }
+
+        return $this->forField($dc);
+    }
+
+    /**
+     * Marker of a content element field with a rich text editor (FootnoteFieldsCallback adds it to the other fields).
+     */
+    public function forField(DataContainer $dc, ?string $field = null): string
+    {
+        // ID of the textarea, e.g. "ctrl_text", "ctrl_text_12" in "edit multiple" mode or
+        // "ctrl_rsce_field_items__0__text" in a list of Rocksolid Custom Elements
         $selector = 'ctrl_'.$dc->inputName;
 
-        return $this->marker($selector, $this->editorConfigProvider->getOptions($selector, (int) $dc->id));
+        return $this->marker($selector, $this->editorConfigProvider->getOptions($selector, (int) $dc->id, $field));
     }
 
     /**
