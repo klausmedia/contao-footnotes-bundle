@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 – 2026-12-09
 
 - Added: footnotes in all rich text fields of content elements, also of other extensions and of Rocksolid Custom Elements, including the fields inside a field of the type `list` (`'inputType' => 'list'`). A field can be excluded with `'eval' => ['footnotes' => false]`.
 - Added: the backend module searches page, archive and news titles and footnote numbers (`#3`, `[3]`, ranges such as `#3-7`), and has the filter “Unused only”.
