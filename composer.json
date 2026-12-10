@@ -4,7 +4,7 @@
     "type": "contao-bundle",
     "license": "MIT",
     "keywords": ["contao", "footnotes", "footnote", "references", "tinymce", "hugerte", "accessibility"],
-    "homepage": "https://github.com/klausmedia/contao-footnotes-bundle",
+    "homepage": "https://klaus.media/contao-erweiterungen/fussnoten",
     "authors": [
         {
             "name": "Benny Klaus",
